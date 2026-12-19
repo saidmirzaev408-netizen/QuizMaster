@@ -320,6 +320,53 @@ export async function generateUstozReply({
     }
   }
 
+  // Match natural student small-talk & conversational questions
+  const greetName = username ? `, ${username}` : '';
+
+  if (
+    /\b(salom|assalom|hello|hi|hey|привет|здравствуй|добрый)\b/i.test(lower) &&
+    lower.length < 40
+  ) {
+    if (language === 'ru') {
+      return `👋 Привет${greetName}! Рад слышать тебя! Готов помочь с любым вопросом по программированию или провести голосовой мини-тест. С чего начнём?`;
+    }
+    if (language === 'en') {
+      return `👋 Hello${greetName}! Great to talk with you! I can explain any coding topic or run a quick voice quiz with you. What would you like to learn today?`;
+    }
+    return `👋 Assalomu alaykum${greetName}! Siz bilan gaplashganimdan xursandman! Dasturlash bo‘yicha istalgan savolingizni bering yoki birga mini-test ishlaymiz. Nimadan boshlaymiz?`;
+  }
+
+  if (
+    lower.includes('qandaysiz') ||
+    lower.includes('qalesiz') ||
+    lower.includes('yaxshimisiz') ||
+    lower.includes('как дела') ||
+    lower.includes('how are you')
+  ) {
+    if (language === 'ru') {
+      return `😊 Спасибо, у меня всё отлично! Всегда рад помочь своим ученикам. А как твоя подготовка к тестам?`;
+    }
+    if (language === 'en') {
+      return `😊 I am doing great, thank you for asking! Always excited to help students learn faster. Ready for a quick coding question?`;
+    }
+    return `😊 Rahmat, men a’loman! O‘quvchilarimga yordam berishga doim tayyorman. O‘zingizning testlarga tayyorgarligingiz qalay?`;
+  }
+
+  if (
+    lower.includes('rahmat') ||
+    lower.includes('raxmat') ||
+    lower.includes('спасибо') ||
+    lower.includes('thank')
+  ) {
+    if (language === 'ru') {
+      return `🌟 Пожалуйста${greetName}! Продолжай в том же духе — у тебя отлично получается! Если появятся ещё вопросы, просто нажми на микрофон.`;
+    }
+    if (language === 'en') {
+      return `🌟 You are very welcome${greetName}! Keep up the awesome work — tap the microphone anytime you want to practice more!`;
+    }
+    return `🌟 Arzimaydi${greetName}! Shunday davom eting — sizda juda yaxshi chiqyapti! Yana savolingiz bo‘lsa, mikrofonga bosib bemalol so‘rang.`;
+  }
+
   // Match topic lessons (HTML, CSS, JS, React, Tailwind, Informatika)
   for (const topic of TOPIC_LESSONS) {
     if (topic.keywords.some((kw) => lower.includes(kw))) {
@@ -328,13 +375,13 @@ export async function generateUstozReply({
   }
 
   // Friendly greeting / default helpful response
-  const greetName = username ? `, **${username}**` : '';
+  const greetNameBold = username ? `, **${username}**` : '';
   if (language === 'ru') {
-    return `👋 Привет${greetName}! Я **ИИ Учитель** — ваш умный преподаватель.\n\nВы можете спросить меня о:\n• **HTML, CSS, Flexbox, Grid**\n• **JavaScript, React JS (Hooks, JSX), Tailwind CSS**\n• **Информатике (двоичный код, CPU/RAM, алгоритмы)**\n• Или нажмите кнопки ниже для **подсказки по вопросу** и **разбора ошибок**!`;
+    return `👋 Привет${greetNameBold}! Я **ИИ Учитель** — ваш умный преподаватель.\n\nВы можете спросить меня о:\n• **HTML, CSS, Flexbox, Grid**\n• **JavaScript, React JS (Hooks, JSX), Tailwind CSS**\n• **Информатике (двоичный код, CPU/RAM, алгоритмы)**\n• Или нажмите кнопки ниже для **подсказки по вопросу** и **разбора ошибок**!`;
   }
   if (language === 'en') {
-    return `👋 Hello${greetName}! I'm **AI Teacher**, your coding & CS mentor.\n\nAsk me anything about:\n• **HTML, CSS, Flexbox & Grid**\n• **JavaScript, React JS (Hooks, JSX) & Tailwind CSS**\n• **Computer Science (Binary, CPU/RAM, Algorithms, HTTPS)**\n• Or tap the quick chips below for a **live question hint** or **mistake review**!`;
+    return `👋 Hello${greetNameBold}! I'm **AI Teacher**, your coding & CS mentor.\n\nAsk me anything about:\n• **HTML, CSS, Flexbox & Grid**\n• **JavaScript, React JS (Hooks, JSX) & Tailwind CSS**\n• **Computer Science (Binary, CPU/RAM, Algorithms, HTTPS)**\n• Or tap the quick chips below for a **live question hint** or **mistake review**!`;
   }
-  return `👋 Assalomu alaykum${greetName}! Men **Ustoz AI** — sizning virtual ustozingizman.\n\nMendan quyidagilarni so‘rashingiz mumkin:\n• **HTML, CSS, Flexbox va Grid** qoidalari\n• **JavaScript, React JS (useState, JSX) va Tailwind CSS**\n• **Informatika (ikkilik sanoq, CPU/RAM, algoritmlar)**\n• Yoki pastdagi tezkor tugmalar orqali **savolga maslahat** va **xatolar tahlilini** oling!`;
+  return `👋 Assalomu alaykum${greetNameBold}! Men **Ustoz AI** — sizning virtual ustozingizman.\n\nMendan quyidagilarni so‘rashingiz mumkin:\n• **HTML, CSS, Flexbox va Grid** qoidalari\n• **JavaScript, React JS (useState, JSX) va Tailwind CSS**\n• **Informatika (ikkilik sanoq, CPU/RAM, algoritmlar)**\n• Yoki pastdagi tezkor tugmalar orqali **savolga maslahat** va **xatolar tahlilini** oling!`;
 }
 

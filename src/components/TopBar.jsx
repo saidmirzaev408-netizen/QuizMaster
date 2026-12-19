@@ -1,14 +1,23 @@
 import { useState, useEffect, useRef } from 'react';
 import { LANGUAGES } from '../data/translations';
 import { quizData } from '../data/quizData';
-import { getCategoryInfo, getInitials } from '../utils/helpers';
+import {
+  getCategoryInfo,
+  getInitials,
+  formatDate,
+  readStorage,
+  writeStorage
+} from '../utils/helpers';
+
+const READ_NOTIFS_STORAGE_KEY = 'quizmaster_read_notifs';
 
 /**
  * TopBar Component
- * EduNova AI-inspired crisp white top bar:
- * - Left: Mobile menu button + Interactive Search input with '⌘ K' shortcut
- * - Right: UZ/RU/EN switcher, Bell notification with red count badge, Chat bubble (opens Ustoz AI),
- *   Dark/Light mode toggle, and User Profile pill ("Ms. Ria / Student" style)
+ * EduNova AI-inspired crisp white top bar with:
+ * - Interactive Search input ('⌘ K')
+ * - UZ / RU / EN language switcher
+ * - Fully working Notification Center (live unread badge, mark-as-read, clickable alerts, click-outside close)
+ * - Ustoz AI chat shortcut, Dark/Light mode toggle, and Profile Logout dropdown
  */
 export default function TopBar({
   language,
@@ -29,7 +38,13 @@ export default function TopBar({
   const [searchFocused, setSearchFocused] = useState(false);
   const [showNotif, setShowNotif] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [readNotifIds, setReadNotifIds] = useState(() =>
+    readStorage(READ_NOTIFS_STORAGE_KEY, [])
+  );
+
   const searchInputRef = useRef(null);
+  const notifRef = useRef(null);
+  const profileRef = useRef(null);
 
   const ed = t.edunova;
 
@@ -45,7 +60,145 @@ export default function TopBar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Build live search matches across categories & leaderboard players
+  // Close Notification or Profile dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setShowNotif(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setShowProfileMenu(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Localized labels for the Notification Center
+  const notifLabels =
+    language === 'ru'
+      ? {
+          markAllRead: 'Прочитать все',
+          allCaughtUp: 'Все уведомления прочитаны!',
+          newBadge: 'Новое',
+          aiTitle: `${t.ustozAi.name} онлайн`,
+          aiDesc: 'Голосовой наставник и мини-тесты готовы к работе.',
+          reactTitle: 'Новые тесты: React JS и Tailwind',
+          reactDesc: 'Добавлено 20 новых вопросов по современному фронтенду.',
+          timerTitle: 'Таймер обновлён до 30 сек',
+          timerDesc: 'Теперь на каждый вопрос даётся 30 секунд.',
+          cloudTitle: 'Supabase подключён',
+          cloudDesc: 'Результаты синхронизируются с облачной базой.'
+        }
+      : language === 'en'
+      ? {
+          markAllRead: 'Mark all read',
+          allCaughtUp: 'You are all caught up!',
+          newBadge: 'New',
+          aiTitle: `${t.ustozAi.name} is Online`,
+          aiDesc: 'Voice assistant & interactive mini-quizzes are ready.',
+          reactTitle: 'New Quizzes: React JS & Tailwind',
+          reactDesc: '20 fresh questions added for modern web development.',
+          timerTitle: '30-Second Timer Active',
+          timerDesc: 'Every quiz question now gives you 30 seconds.',
+          cloudTitle: 'Supabase Cloud Connected',
+          cloudDesc: 'Your scores sync automatically to the leaderboard.'
+        }
+      : {
+          markAllRead: 'Barchasini o‘qish',
+          allCaughtUp: 'Barcha xabarlar o‘qilgan!',
+          newBadge: 'Yangi',
+          aiTitle: `${t.ustozAi.name} faol`,
+          aiDesc: 'Ovozli yordamchi va ichki mini-testlar tayyor.',
+          reactTitle: 'Yangi testlar: React JS va Tailwind',
+          reactDesc: 'Zamonaviy frontend bo‘yicha 20 ta yangi savol qo‘shildi.',
+          timerTitle: '30 soniyalik taymer yoqildi',
+          timerDesc: 'Endi har bir savol uchun 30 soniya vaqt beriladi.',
+          cloudTitle: 'Supabase bazasi ulandi',
+          cloudDesc: 'Test natijalari bulutli reyting bilan sinxronlanadi.'
+        };
+
+  // Build live notifications list (latest 2 quiz completions + 4 system/feature notifications = 6 total!)
+  const recentAttempts = [...leaderboard]
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, 2);
+
+  const notifications = [
+    ...recentAttempts.map((entry) => {
+      const catInfo = getCategoryInfo(entry.category, language);
+      return {
+        id: `score-${entry.id}`,
+        icon: '🏆',
+        iconBg: 'bg-amber-50 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300',
+        title: `${catInfo.title} — ${entry.score}/100`,
+        desc: `${entry.name} • ${entry.timeTaken}s`,
+        time: formatDate(entry.date, language),
+        action: () => onNavigate('leaderboard')
+      };
+    }),
+    {
+      id: 'sys-ustoz-ai',
+      icon: '🎙',
+      iconBg: 'bg-purple-50 text-purple-600 dark:bg-purple-900/40 dark:text-purple-300',
+      title: notifLabels.aiTitle,
+      desc: notifLabels.aiDesc,
+      time: ed.justNow,
+      action: () => onOpenUstozAi()
+    },
+    {
+      id: 'sys-react-tailwind',
+      icon: '⚛️',
+      iconBg: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-900/40 dark:text-cyan-300',
+      title: notifLabels.reactTitle,
+      desc: notifLabels.reactDesc,
+      time: ed.justNow,
+      action: () => onSelectCategory('react')
+    },
+    {
+      id: 'sys-timer-30s',
+      icon: '⏱',
+      iconBg: 'bg-blue-50 text-[#1967E5] dark:bg-blue-900/40 dark:text-sky-300',
+      title: notifLabels.timerTitle,
+      desc: notifLabels.timerDesc,
+      time: ed.justNow,
+      action: () => onNavigate('categories')
+    },
+    {
+      id: 'sys-supabase',
+      icon: '☁️',
+      iconBg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300',
+      title: notifLabels.cloudTitle,
+      desc: notifLabels.cloudDesc,
+      time: ed.justNow,
+      action: () => onNavigate('leaderboard')
+    }
+  ];
+
+  const unreadCount = notifications.filter((n) => !readNotifIds.includes(n.id)).length;
+
+  function markSingleRead(id) {
+    if (!readNotifIds.includes(id)) {
+      const updated = [...readNotifIds, id];
+      setReadNotifIds(updated);
+      writeStorage(READ_NOTIFS_STORAGE_KEY, updated);
+    }
+  }
+
+  function handleMarkAllRead() {
+    const allIds = Array.from(
+      new Set([...readNotifIds, ...notifications.map((n) => n.id)])
+    );
+    setReadNotifIds(allIds);
+    writeStorage(READ_NOTIFS_STORAGE_KEY, allIds);
+  }
+
+  function handleNotificationClick(notif) {
+    markSingleRead(notif.id);
+    setShowNotif(false);
+    notif.action?.();
+  }
+
+  // Build live search matches across categories
   const trimmedQ = searchQuery.trim().toLowerCase();
   const matchingCategories = trimmedQ
     ? Object.keys(quizData)
@@ -131,7 +284,7 @@ export default function TopBar({
 
         {/* Right Utility Icons + Language Pills + Profile */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Light/Dark Clean Language Pill Switcher */}
+          {/* Language Pill Switcher */}
           <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F3F6FB] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">
             {LANGUAGES.map((item) => {
               const active = language === item.code;
@@ -153,33 +306,104 @@ export default function TopBar({
             })}
           </div>
 
-          {/* Notification Bell with Red Count Badge ('6') */}
-          <div className="relative">
+          {/* Interactive Notification Bell + Dropdown Panel */}
+          <div ref={notifRef} className="relative">
             <button
               type="button"
-              onClick={() => setShowNotif((p) => !p)}
+              onClick={() => {
+                setShowNotif((p) => !p);
+                setShowProfileMenu(false);
+              }}
               aria-label={t.nav.notificationsTitle}
-              className="relative p-2 rounded-xl text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+              aria-expanded={showNotif}
+              className={`relative p-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#1967E5]/50 ${
+                showNotif
+                  ? 'bg-[#EEF5FF] dark:bg-slate-700 text-[#1967E5] dark:text-sky-400'
+                  : 'text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+              }`}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
               </svg>
-              <span className="absolute top-1 right-1 px-1 min-w-[15px] h-[15px] rounded-full bg-red-500 text-white text-[9px] font-extrabold flex items-center justify-center leading-none">
-                {Object.keys(quizData).length}
-              </span>
+              {unreadCount > 0 && (
+                <span className="absolute top-1 right-1 px-1 min-w-[16px] h-[16px] rounded-full bg-red-500 text-white text-[9.5px] font-extrabold flex items-center justify-center leading-none shadow-sm">
+                  {unreadCount}
+                </span>
+              )}
             </button>
 
             {showNotif && (
-              <div
-                onMouseLeave={() => setShowNotif(false)}
-                className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 p-3.5 text-xs z-50"
-              >
-                <p className="font-bold text-slate-900 dark:text-white mb-1">
-                  {t.nav.notificationsTitle}
-                </p>
-                <p className="text-slate-500 dark:text-slate-400">
-                  6 {ed.metric1Title} • 60 {ed.rowTotalQ} • {leaderboard.length} {ed.rowAttempts}
-                </p>
+              <div className="absolute right-0 mt-2 w-[310px] sm:w-[345px] rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50 animate-fade-in">
+                {/* Dropdown Header */}
+                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                      {t.nav.notificationsTitle}
+                    </h3>
+                    {unreadCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-red-50 dark:bg-red-900/40 text-red-600 dark:text-red-300 text-[10px] font-bold">
+                        {unreadCount} {notifLabels.newBadge}
+                      </span>
+                    )}
+                  </div>
+
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="text-[11px] font-bold text-[#1967E5] dark:text-sky-400 hover:underline"
+                    >
+                      {notifLabels.markAllRead}
+                    </button>
+                  )}
+                </div>
+
+                {/* Scrollable Notification Items */}
+                <div className="max-h-[340px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/70">
+                  {notifications.map((item) => {
+                    const isUnread = !readNotifIds.includes(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleNotificationClick(item)}
+                        className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 ${
+                          isUnread ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
+                        }`}
+                      >
+                        <span
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm shrink-0 ${item.iconBg}`}
+                        >
+                          {item.icon}
+                        </span>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                              {item.title}
+                            </p>
+                            {isUnread && (
+                              <span className="w-2 h-2 rounded-full bg-[#1967E5] shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                            {item.desc}
+                          </p>
+                          <p className="text-[10px] text-slate-400 mt-1">
+                            {item.time}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Footer Status */}
+                {unreadCount === 0 && (
+                  <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/50 text-center text-[11px] font-medium text-emerald-600 dark:text-emerald-400 border-t border-slate-100 dark:border-slate-700">
+                    ✓ {notifLabels.allCaughtUp}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -217,10 +441,13 @@ export default function TopBar({
           </button>
 
           {/* Profile Block + Logout Dropdown */}
-          <div className="relative">
+          <div ref={profileRef} className="relative">
             <button
               type="button"
-              onClick={() => setShowProfileMenu((p) => !p)}
+              onClick={() => {
+                setShowProfileMenu((p) => !p);
+                setShowNotif(false);
+              }}
               className="flex items-center gap-2.5 pl-2 pr-1.5 py-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-700/60 transition-colors text-left"
             >
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1967E5] to-[#7C3AED] text-white text-xs font-extrabold flex items-center justify-center ring-2 ring-blue-100 dark:ring-slate-700 shrink-0">
@@ -238,10 +465,7 @@ export default function TopBar({
             </button>
 
             {showProfileMenu && (
-              <div
-                onMouseLeave={() => setShowProfileMenu(false)}
-                className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 p-2 text-xs z-50"
-              >
+              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 p-2 text-xs z-50 animate-fade-in">
                 <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-700">
                   <p className="font-bold text-slate-900 dark:text-white truncate">
                     {displayName}
@@ -285,4 +509,3 @@ export default function TopBar({
     </header>
   );
 }
-

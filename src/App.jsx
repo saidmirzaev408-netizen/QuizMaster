@@ -18,6 +18,7 @@ import {
 } from './data/quizData';
 import { translations } from './data/translations';
 import { readStorage, writeStorage, prepareShuffledQuiz, getCategoryInfo } from './utils/helpers';
+import { supabase } from './lib/supabaseClient';
 
 /**
  * Main App Component
@@ -146,6 +147,79 @@ export default function App() {
     } catch (e) {}
   }, [currentPage]);
 
+  // Sync Supabase Auth session & load live leaderboard from Supabase 'quiz_results' table
+  useEffect(() => {
+    let isMounted = true;
+
+    async function syncFromSupabase() {
+      try {
+        // 1. Restore active Supabase Auth session if present
+        const { data: sessionData } = await supabase.auth.getSession();
+        const sbUser = sessionData?.session?.user;
+        if (isMounted && sbUser) {
+          const resolvedName =
+            sbUser.user_metadata?.full_name || sbUser.email?.split('@')[0] || 'Student';
+          const mappedUser = {
+            id: sbUser.id,
+            fullName: resolvedName,
+            email: sbUser.email || ''
+          };
+          setAuthUser(mappedUser);
+          setUsername(resolvedName);
+          writeStorage(STORAGE_KEYS.AUTH_USER, mappedUser);
+        }
+
+        // 2. Fetch leaderboard rows from Supabase quiz_results table
+        const { data: rows, error } = await supabase
+          .from('quiz_results')
+          .select('*')
+          .order('score', { ascending: false })
+          .order('time_taken', { ascending: true })
+          .limit(100);
+
+        if (isMounted && !error && Array.isArray(rows) && rows.length > 0) {
+          const mappedRows = rows.map((row) => ({
+            id: row.id,
+            name: row.player_name,
+            category: row.category,
+            categoryTitle: row.category_title,
+            score: row.score,
+            timeTaken: row.time_taken,
+            date: row.created_at
+          }));
+          setLeaderboard(mappedRows);
+          writeStorage(STORAGE_KEYS.LEADERBOARD, mappedRows);
+        }
+      } catch (e) {
+        // Offline or schema not created yet -> continue seamlessly with LocalStorage
+      }
+    }
+
+    syncFromSupabase();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        const resolvedName =
+          session.user.user_metadata?.full_name ||
+          session.user.email?.split('@')[0] ||
+          'Student';
+        const mappedUser = {
+          id: session.user.id,
+          fullName: resolvedName,
+          email: session.user.email || ''
+        };
+        setAuthUser(mappedUser);
+        setUsername(resolvedName);
+        writeStorage(STORAGE_KEYS.AUTH_USER, mappedUser);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      authListener?.subscription?.unsubscribe();
+    };
+  }, []);
+
   // Compute platform stats dynamically
   const totalQuizzes = Object.keys(quizData).length;
   const totalQuestions = Object.values(quizData).reduce(
@@ -219,6 +293,27 @@ export default function App() {
     setLeaderboard(updatedLeaderboard);
     writeStorage(STORAGE_KEYS.LEADERBOARD, updatedLeaderboard);
 
+    // Save quiz result to Supabase cloud table 'quiz_results' (non-blocking)
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    supabase
+      .from('quiz_results')
+      .insert([
+        {
+          id: leaderboardEntry.id,
+          user_id: uuidRegex.test(authUser?.id || '') ? authUser.id : null,
+          player_name: leaderboardEntry.name,
+          player_email: authUser?.email || null,
+          category: leaderboardEntry.category,
+          category_title: leaderboardEntry.categoryTitle,
+          score: leaderboardEntry.score,
+          time_taken: leaderboardEntry.timeTaken,
+          created_at: leaderboardEntry.date
+        }
+      ])
+      .then(() => {})
+      .catch(() => {});
+
     setLastResult(fullResult);
     writeStorage(STORAGE_KEYS.LAST_RESULT, fullResult);
 
@@ -247,6 +342,12 @@ export default function App() {
     try {
       localStorage.setItem('quizmaster_cleared', '1');
     } catch (e) {}
+    supabase
+      .from('quiz_results')
+      .delete()
+      .neq('id', '')
+      .then(() => {})
+      .catch(() => {});
   }
 
   function navigateTo(page) {
@@ -296,6 +397,7 @@ export default function App() {
     try {
       localStorage.removeItem(STORAGE_KEYS.AUTH_USER);
     } catch (e) {}
+    supabase.auth.signOut().catch(() => {});
   }
 
   // Show Login / Register page when no user is signed in

@@ -3,6 +3,7 @@ import { LANGUAGES } from '../data/translations';
 import { STORAGE_KEYS } from '../data/quizData';
 import { readStorage, writeStorage, getInitials, getAvatarColor } from '../utils/helpers';
 import { QuizMasterIcon } from './BrandLogo';
+import { supabase } from '../lib/supabaseClient';
 
 // Pre-populated realistic accounts for Google, Facebook, and Apple pickers
 const PROVIDER_DEFAULT_ACCOUNTS = {
@@ -82,6 +83,7 @@ export default function AuthPage({
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Social Account Picker Modal state ('Google' | 'Facebook' | 'Apple' | null)
   const [activeProvider, setActiveProvider] = useState(null);
@@ -195,8 +197,8 @@ export default function AuthPage({
     });
   }
 
-  // Handle Login or Register form submission
-  function handleSubmit(e) {
+  // Handle Login or Register form submission (Supabase Auth + seamless LocalStorage sync)
+  async function handleSubmit(e) {
     e.preventDefault();
     setErrorMsg('');
     setInfoMsg('');
@@ -222,29 +224,53 @@ export default function AuthPage({
         return;
       }
 
-      const users = readStorage(STORAGE_KEYS.USERS, []);
-      if (users.some((u) => u.email.toLowerCase() === cleanedEmail)) {
-        setErrorMsg(au.errEmailExists);
-        return;
+      setIsSubmitting(true);
+      try {
+        let userId = `usr-${Date.now()}`;
+
+        // Attempt real Supabase Auth registration
+        if (password.length >= 6) {
+          const { data, error } = await supabase.auth.signUp({
+            email: cleanedEmail,
+            password,
+            options: {
+              data: { full_name: cleanedName }
+            }
+          });
+
+          if (error && error.message?.toLowerCase().includes('already registered')) {
+            setErrorMsg(au.errEmailExists);
+            return;
+          }
+          if (data?.user?.id) {
+            userId = data.user.id;
+          }
+        }
+
+        const users = readStorage(STORAGE_KEYS.USERS, []);
+        const filteredUsers = users.filter(
+          (u) => u.email.toLowerCase() !== cleanedEmail
+        );
+        const newUser = {
+          id: userId,
+          fullName: cleanedName,
+          email: cleanedEmail,
+          password,
+          createdAt: new Date().toISOString()
+        };
+
+        writeStorage(STORAGE_KEYS.USERS, [...filteredUsers, newUser]);
+        onAuthSuccess(
+          {
+            id: newUser.id,
+            fullName: newUser.fullName,
+            email: newUser.email
+          },
+          true
+        );
+      } finally {
+        setIsSubmitting(false);
       }
-
-      const newUser = {
-        id: `usr-${Date.now()}`,
-        fullName: cleanedName,
-        email: cleanedEmail,
-        password,
-        createdAt: new Date().toISOString()
-      };
-
-      writeStorage(STORAGE_KEYS.USERS, [...users, newUser]);
-      onAuthSuccess(
-        {
-          id: newUser.id,
-          fullName: newUser.fullName,
-          email: newUser.email
-        },
-        true
-      );
       return;
     }
 
@@ -258,24 +284,50 @@ export default function AuthPage({
       return;
     }
 
-    const users = readStorage(STORAGE_KEYS.USERS, []);
-    const matched = users.find(
-      (u) => u.email.toLowerCase() === cleanedEmail && u.password === password
-    );
+    setIsSubmitting(true);
+    try {
+      // 1. Try Supabase Auth first
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanedEmail,
+        password
+      });
 
-    if (!matched) {
-      setErrorMsg(au.errInvalidLogin);
-      return;
+      if (!error && data?.user) {
+        const resolvedName =
+          data.user.user_metadata?.full_name || cleanedEmail.split('@')[0];
+        onAuthSuccess(
+          {
+            id: data.user.id,
+            fullName: resolvedName,
+            email: data.user.email || cleanedEmail
+          },
+          rememberMe
+        );
+        return;
+      }
+
+      // 2. Fallback to LocalStorage accounts
+      const users = readStorage(STORAGE_KEYS.USERS, []);
+      const matched = users.find(
+        (u) => u.email.toLowerCase() === cleanedEmail && u.password === password
+      );
+
+      if (!matched) {
+        setErrorMsg(au.errInvalidLogin);
+        return;
+      }
+
+      onAuthSuccess(
+        {
+          id: matched.id,
+          fullName: matched.fullName,
+          email: matched.email
+        },
+        rememberMe
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-
-    onAuthSuccess(
-      {
-        id: matched.id,
-        fullName: matched.fullName,
-        email: matched.email
-      },
-      rememberMe
-    );
   }
 
   const pickerAccounts = activeProvider ? getAccountsForProvider(activeProvider) : [];
@@ -297,11 +349,10 @@ export default function AuthPage({
               key={item.code}
               type="button"
               onClick={() => onChangeLanguage(item.code)}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
-                active
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${active
                   ? 'bg-gradient-to-r from-[#FF7E5F] to-[#8B5CF6] text-white shadow'
                   : 'text-white/70 hover:text-white'
-              }`}
+                }`}
             >
               {item.short}
             </button>
@@ -447,11 +498,10 @@ export default function AuthPage({
                   role="switch"
                   aria-checked={agreeTerms}
                   onClick={() => setAgreeTerms((p) => !p)}
-                  className={`w-11 h-6 rounded-full p-0.5 transition-all flex items-center ${
-                    agreeTerms
+                  className={`w-11 h-6 rounded-full p-0.5 transition-all flex items-center ${agreeTerms
                       ? 'bg-gradient-to-r from-[#FF7E5F] to-[#8B5CF6] justify-end'
                       : 'bg-white/20 justify-start'
-                  }`}
+                    }`}
                 >
                   <span className="w-5 h-5 rounded-full bg-white shadow-sm block" />
                 </button>
@@ -490,4 +540,213 @@ export default function AuthPage({
               </p>
             )}
             {infoMsg && (
-              <p className="text-xs font-medium text-purple-200 bg-purple-950/50 border bo
+              <p className="text-xs font-medium text-purple-200 bg-purple-950/50 border border-purple-400/30 rounded-2xl px-4 py-2.5">
+                {infoMsg}
+              </p>
+            )}
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-3.5 rounded-full font-semibold text-sm text-white shadow-[0_10px_25px_rgba(214,80,160,0.35)] hover:opacity-95 disabled:opacity-60 active:scale-[0.99] transition-all focus:outline-none focus:ring-2 focus:ring-pink-400"
+                style={{
+                  background:
+                    'linear-gradient(90deg, #FF7E5F 0%, #D650A0 50%, #7B52EE 100%)'
+                }}
+              >
+                {isSubmitting ? '...' : mode === 'register' ? au.registerBtn : au.loginBtn}
+              </button>
+            </div>
+
+            <p className="text-center text-xs text-white/85 pt-2">
+              {mode === 'register' ? (
+                <>
+                  {au.haveAccount}{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('login')}
+                    className="font-semibold text-[#D95B96] hover:text-[#FF7E5F] transition-colors ml-1"
+                  >
+                    {au.logInLink}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {au.noAccount}{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('register')}
+                    className="font-semibold text-[#D95B96] hover:text-[#FF7E5F] transition-colors ml-1"
+                  >
+                    {au.registerLink}
+                  </button>
+                </>
+              )}
+            </p>
+          </form>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          SOCIAL ACCOUNT PICKER MODAL (Google / Facebook / Apple)
+         ===================================================================== */}
+      {activeProvider && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 animate-fade-in"
+          onClick={() => setActiveProvider(null)}
+        >
+          <div
+            className="w-full max-w-[390px] rounded-[28px] overflow-hidden border border-white/15 bg-[#231B26] text-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header with Provider Icon */}
+            <div className="px-6 pt-6 pb-4 border-b border-white/10 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                  <ProviderIcon provider={activeProvider} size="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white leading-tight">
+                    {au.chooseAccountTitle(activeProvider)}
+                  </h2>
+                  <p className="text-[11.5px] text-white/60 mt-0.5">
+                    {au.chooseAccountSub}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveProvider(null)}
+                aria-label="Close"
+                className="text-white/50 hover:text-white p-1 rounded-lg transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Account List or Inline "Use another account" Form */}
+            {!addingCustomAccount ? (
+              <div className="p-3 space-y-1.5 max-h-[340px] overflow-y-auto">
+                {pickerAccounts.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    onClick={() => handlePickAccount(acc)}
+                    className="w-full text-left px-3.5 py-3 rounded-2xl hover:bg-white/[0.08] border border-transparent hover:border-white/10 flex items-center justify-between gap-3 transition-all group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-full ${getAvatarColor(
+                          acc.fullName
+                        )} text-white text-xs font-extrabold flex items-center justify-center shrink-0 shadow-sm`}
+                      >
+                        {getInitials(acc.fullName)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-white truncate">
+                            {acc.fullName}
+                          </p>
+                          {acc.isSaved && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9.5px] font-bold shrink-0">
+                              {au.signedInBadge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-white/55 truncate">
+                          {acc.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="text-white/40 group-hover:text-white group-hover:translate-x-0.5 transition-all text-base">
+                      ›
+                    </span>
+                  </button>
+                ))}
+
+                {/* "Use another account" Row */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddingCustomAccount(true);
+                    setCustomError('');
+                  }}
+                  className="w-full text-left px-3.5 py-3 rounded-2xl hover:bg-white/[0.08] border border-dashed border-white/15 flex items-center gap-3 transition-colors mt-2"
+                >
+                  <span className="w-10 h-10 rounded-full bg-white/10 text-white/80 flex items-center justify-center shrink-0 text-lg font-bold">
+                    +
+                  </span>
+                  <span className="text-sm font-semibold text-white/90">
+                    {au.useAnotherAccount}
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleAddCustomAccount} className="p-5 space-y-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-white/80 mb-1.5">
+                    {au.fullNameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    placeholder={au.fullNamePlaceholder}
+                    className="w-full px-4 py-2.5 rounded-full bg-[#19131C] border border-white/15 focus:border-[#E866A0] text-sm text-white placeholder-white/40 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-white/80 mb-1.5">
+                    {au.emailLabel}
+                  </label>
+                  <input
+                    type="email"
+                    value={customEmail}
+                    onChange={(e) => setCustomEmail(e.target.value)}
+                    placeholder={
+                      activeProvider === 'Google'
+                        ? 'name@gmail.com'
+                        : activeProvider === 'Apple'
+                          ? 'name@icloud.com'
+                          : 'name@facebook.com'
+                    }
+                    className="w-full px-4 py-2.5 rounded-full bg-[#19131C] border border-white/15 focus:border-[#E866A0] text-sm text-white placeholder-white/40 focus:outline-none"
+                  />
+                </div>
+
+                {customError && (
+                  <p className="text-xs text-[#FF8A80]">{customError}</p>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setAddingCustomAccount(false)}
+                    className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold text-white/85"
+                  >
+                    {au.cancelBtn}
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-full text-xs font-semibold text-white shadow"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, #FF7E5F 0%, #D650A0 50%, #7B52EE 100%)'
+                    }}
+                  >
+                    {au.addAccountBtn}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

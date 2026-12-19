@@ -956,4 +956,25 @@ export const translations = {
       rememberMe: 'Remember me',
       forgotPassword: 'Forgot Password?',
       registerBtn: 'Register',
-      lo
+      loginBtn: 'Login',
+      haveAccount: 'Do you have an account?',
+      logInLink: 'Log in',
+      noAccount: "Don't have any account?",
+      registerLink: 'Register',
+      logoutBtn: 'Log out',
+      errName: 'Please enter your full name.',
+      errEmail: 'Please enter a valid email address.',
+      errPassword: 'Password must be at least 4 characters.',
+      errTerms: 'Please agree with the terms of use to register.',
+      errEmailExists: 'This email is already registered. Please log in instead.',
+      errInvalidLogin: 'Incorrect email address or password.',
+      forgotInfo: 'Tip: You can register a new account or click Google / Facebook / Apple above for instant 1-click sign-in!',
+      chooseAccountTitle: (provider) => `Choose a ${provider} account`,
+      chooseAccountSub: 'Select an account to continue to QuizMaster AI',
+      useAnotherAccount: 'Use another account',
+      addAccountBtn: 'Continue with account',
+      cancelBtn: 'Cancel',
+      signedInBadge: 'Saved'
+    }
+  }
+};

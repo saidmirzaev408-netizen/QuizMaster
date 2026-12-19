@@ -11,6 +11,40 @@ import {
 } from '../utils/helpers';
 import LanguageSwitcher from './LanguageSwitcher';
 
+const VOICE_ENABLED_KEY = 'quizmaster_ustoz_voice_enabled';
+
+// Clean Markdown & emojis so browser speech synthesis reads natural sentences
+function cleanForSpeech(rawText = '') {
+  return String(rawText)
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[•►▶✅❌🏆💡📊🎯🎓👋😊🌟📘🎨⚛️🌊⚡💻🎮🎙🔊]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Pick the most natural available browser voice for UZ, RU, or EN
+function selectBestVoice(voices = [], language = 'uz') {
+  if (!voices.length) return null;
+
+  const findByPrefix = (prefix) =>
+    voices.find(
+      (v) =>
+        v.lang.toLowerCase().startsWith(prefix) &&
+        (v.name.includes('Natural') || v.name.includes('Google'))
+    ) || voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+
+  if (language === 'ru') {
+    return findByPrefix('ru') || voices[0];
+  }
+  if (language === 'en') {
+    return findByPrefix('en-us') || findByPrefix('en') || voices[0];
+  }
+  // Uzbek: use native uz-UZ if installed, otherwise smooth Turkish (Latin phonetic match) or Russian/default
+  return findByPrefix('uz') || findByPrefix('tr') || findByPrefix('ru') || voices[0];
+}
+
 // Format current clock time like "at 10:25 AM" / "soat 10:25"
 function getTimeStamp(language = 'uz', prefix = 'at') {
   const now = new Date();
@@ -125,6 +159,16 @@ export default function UstozAI({
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState(null);
+  const [voiceEnabled, setVoiceEnabled] = useState(() => {
+    try {
+      const saved = localStorage.getItem(VOICE_ENABLED_KEY);
+      return saved === null ? true : saved === '1';
+    } catch (e) {
+      return true;
+    }
+  });
   const [voiceNotice, setVoiceNotice] = useState('');
   const [showSettings, setShowSettings] = useState(false);
 
@@ -220,13 +264,89 @@ export default function UstozAI({
     }
   }, [isOpen, showKeyboard]);
 
-  // Clean up SpeechRecognition if closed
+  // Clean up SpeechRecognition & SpeechSynthesis if closed or unmounted
+  function stopSpeaking() {
+    try {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (e) {}
+    setIsSpeaking(false);
+    setSpeakingMsgId(null);
+  }
+
+  // Speak any Ustoz AI message out loud with natural voice synthesis
+  function speakText(text, msgId = null, force = false) {
+    if (!force && !voiceEnabled) return;
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+
+    const cleaned = cleanForSpeech(text);
+    if (!cleaned) return;
+
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(cleaned);
+      const voices = window.speechSynthesis.getVoices();
+      const chosenVoice = selectBestVoice(voices, language);
+      if (chosenVoice) {
+        utterance.voice = chosenVoice;
+        utterance.lang = chosenVoice.lang;
+      } else {
+        utterance.lang =
+          language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ';
+      }
+      utterance.rate = 0.98;
+      utterance.pitch = 1.03;
+
+      utterance.onstart = () => {
+        setIsSpeaking(true);
+        setSpeakingMsgId(msgId);
+      };
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        setSpeakingMsgId(null);
+      };
+      utterance.onerror = () => {
+        setIsSpeaking(false);
+        setSpeakingMsgId(null);
+      };
+
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      setIsSpeaking(false);
+      setSpeakingMsgId(null);
+    }
+  }
+
+  // Preload system voices (Chrome loads voices asynchronously)
   useEffect(() => {
-    if (!isOpen && recognitionRef.current) {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.getVoices();
+    }
+    return () => stopSpeaking();
+  }, []);
+
+  // Toggle auto-voice on/off and save preference
+  function handleToggleVoiceEnabled() {
+    setVoiceEnabled((prev) => {
+      const next = !prev;
+      if (!next) stopSpeaking();
       try {
-        recognitionRef.current.stop();
+        localStorage.setItem(VOICE_ENABLED_KEY, next ? '1' : '0');
       } catch (e) {}
-      setIsListening(false);
+      return next;
+    });
+  }
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (e) {}
+        setIsListening(false);
+      }
+      stopSpeaking();
     }
   }, [isOpen]);
 
@@ -237,6 +357,7 @@ export default function UstozAI({
     const nextNum = quizCounter;
     setQuizCounter((n) => n + 1);
 
+    const newQuizId = `mq-${Date.now()}`;
     setMessages((prev) => [
       ...prev,
       ...(includeUserBubble
@@ -250,7 +371,7 @@ export default function UstozAI({
           ]
         : []),
       {
-        id: `mq-${Date.now()}`,
+        id: newQuizId,
         type: 'mini_quiz',
         quizNumber: nextNum,
         questionObj: nextQ,
@@ -258,6 +379,9 @@ export default function UstozAI({
         time: stamp
       }
     ]);
+
+    // Read the new mini-quiz question out loud!
+    speakText(getLocalizedText(nextQ.question, language), newQuizId);
   }
 
   // Handle clicking one of the floating pill options on an inline Mini-Quiz
@@ -289,10 +413,11 @@ export default function UstozAI({
     }
 
     setTimeout(() => {
+      const fbId = `fb-${Date.now()}`;
       setMessages((prev) => [
         ...prev,
         {
-          id: `fb-${Date.now()}`,
+          id: fbId,
           type: 'ai',
           isFeedback: true,
           answeredCorrectly,
@@ -301,6 +426,11 @@ export default function UstozAI({
           time: stamp
         }
       ]);
+
+      const spokenFeedback = answeredCorrectly
+        ? t.ustozAi.correctBubble
+        : t.ustozAi.wrongBubble(getLocalizedText(correctOptionObj, language));
+      speakText(spokenFeedback, fbId);
     }, 320);
   }
 
@@ -342,15 +472,19 @@ export default function UstozAI({
         minDelay
       ]);
 
+      const aiId = `ai-${Date.now()}`;
       setMessages((prev) => [
         ...prev,
         {
-          id: `ai-${Date.now()}`,
+          id: aiId,
           type: 'ai',
           text: replyText,
           time: getTimeStamp(language, t.ustozAi.atPrefix)
         }
       ]);
+
+      // Speak Ustoz AI's reply out loud automatically!
+      speakText(replyText, aiId);
     } finally {
       setIsTyping(false);
     }
@@ -367,6 +501,13 @@ export default function UstozAI({
   // Web Speech API Microphone Handler ("Tap to talk")
   function handleMicToggle() {
     setVoiceNotice('');
+
+    // If Ustoz AI is currently speaking, tapping the orb stops speech right away
+    if (isSpeaking) {
+      stopSpeaking();
+      return;
+    }
+
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -534,8 +675,32 @@ export default function UstozAI({
                 </h1>
               </div>
 
-              {/* Right: Language Switcher + Double Interlocking Gears Icon */}
-              <div className="col-span-4 sm:col-span-3 flex items-center justify-end gap-1.5 sm:gap-3">
+              {/* Right: Voice Sound Toggle + Language Switcher + Double Gears Icon */}
+              <div className="col-span-4 sm:col-span-3 flex items-center justify-end gap-1.5 sm:gap-2.5">
+                {/* Speaker Auto-Voice Toggle Button */}
+                <button
+                  type="button"
+                  onClick={handleToggleVoiceEnabled}
+                  title={voiceEnabled ? 'Voice ON' : 'Voice OFF'}
+                  aria-label="Toggle AI voice"
+                  className={`p-1.5 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-white/60 ${
+                    voiceEnabled
+                      ? 'bg-white/15 text-emerald-300 hover:bg-white/25'
+                      : 'bg-white/5 text-white/45 hover:bg-white/15'
+                  }`}
+                >
+                  {voiceEnabled ? (
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                  ) : (
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                  )}
+                </button>
+
                 <div>
                   <LanguageSwitcher
                     language={language}
@@ -643,9 +808,27 @@ export default function UstozAI({
                       <div className="max-w-[86%] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-5 py-3 rounded-[22px] rounded-br-md shadow-[0_4px_16px_rgba(15,23,42,0.06)] border border-slate-100 dark:border-slate-700/80 text-xs sm:text-[14px]">
                         <FormattedMessage text={contentText} />
                       </div>
-                      <span className="text-[10px] text-slate-400 mt-1 pr-1">
-                        {msg.time}
-                      </span>
+                      <div className="flex items-center gap-2 mt-1 pr-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            speakingMsgId === msg.id
+                              ? stopSpeaking()
+                              : speakText(contentText, msg.id, true)
+                          }
+                          title="Listen"
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
+                            speakingMsgId === msg.id
+                              ? 'bg-purple-100 dark:bg-purple-900/50 text-[#7C3AED] dark:text-purple-300'
+                              : 'text-slate-400 hover:text-[#7C3AED] hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <span>{speakingMsgId === msg.id ? '⏹' : '🔊'}</span>
+                        </button>
+                        <span className="text-[10px] text-slate-400">
+                          {msg.time}
+                        </span>
+                      </div>
 
                       {msg.showNextQuizBtn && (
                         <button
@@ -703,9 +886,27 @@ export default function UstozAI({
                         <div className="max-w-[90%] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-5 py-3 rounded-[22px] rounded-br-md shadow-[0_4px_16px_rgba(15,23,42,0.06)] border border-slate-100 dark:border-slate-700/80 text-xs sm:text-[14px] font-medium">
                           {qText}
                         </div>
-                        <span className="text-[10px] text-slate-400 mt-1 pr-1">
-                          {msg.time}
-                        </span>
+                        <div className="flex items-center gap-2 mt-1 pr-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              speakingMsgId === msg.id
+                                ? stopSpeaking()
+                                : speakText(qText, msg.id, true)
+                            }
+                            title="Listen"
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
+                              speakingMsgId === msg.id
+                                ? 'bg-purple-100 dark:bg-purple-900/50 text-[#7C3AED] dark:text-purple-300'
+                                : 'text-slate-400 hover:text-[#7C3AED] hover:bg-slate-100 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            <span>{speakingMsgId === msg.id ? '⏹' : '🔊'}</span>
+                          </button>
+                          <span className="text-[10px] text-slate-400">
+                            {msg.time}
+                          </span>
+                        </div>
                       </div>
 
                       {/* Floating Pill Option Chips (Turns glossy lime-green with ✓ when correct!) */}
@@ -838,26 +1039,50 @@ export default function UstozAI({
              ================================================================= */}
           <footer className="bg-white dark:bg-slate-800 border-t border-slate-200/70 dark:border-slate-700/80 py-3.5 px-4 shrink-0">
             <div className="max-w-[560px] mx-auto relative flex flex-col items-center justify-center">
-              {/* Centered 3D Purple-Violet Microphone Orb */}
+              {/* Centered 3D Purple-Violet Microphone / Live Voice Equalizer Orb */}
               <button
                 type="button"
                 onClick={handleMicToggle}
                 aria-label={t.ustozAi.tapToTalk}
                 className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-[#A855F7] via-[#7C3AED] to-[#5B21B6] text-white flex items-center justify-center shadow-[0_8px_22px_rgba(124,58,237,0.45)] ring-4 transition-all duration-200 focus:outline-none ${
                   isListening
-                    ? 'ring-purple-400 scale-110 animate-pulse'
+                    ? 'ring-cyan-400 scale-110 animate-pulse'
+                    : isSpeaking
+                    ? 'ring-emerald-400 scale-105'
                     : 'ring-purple-200/80 dark:ring-purple-500/30 hover:scale-105'
                 }`}
               >
                 {/* Inner glossy highlight */}
                 <span className="absolute inset-x-2 top-1 h-4 rounded-full bg-white/25 blur-[1px] pointer-events-none" />
-                <svg className="w-6 h-6 sm:w-7 sm:h-7 relative z-10" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
-                </svg>
+
+                {isSpeaking ? (
+                  /* Animated 5-bar Live Speaking Equalizer */
+                  <span className="relative z-10 flex items-center justify-center gap-1 h-6">
+                    {[0, 0.14, 0.28, 0.12, 0.24].map((delay, i) => (
+                      <span
+                        key={i}
+                        className="w-1 h-full rounded-full bg-white animate-voice-bar"
+                        style={{ animationDelay: `${delay}s` }}
+                      />
+                    ))}
+                  </span>
+                ) : (
+                  <svg className="w-6 h-6 sm:w-7 sm:h-7 relative z-10" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
+                  </svg>
+                )}
               </button>
 
               <span className="text-[11px] font-medium text-slate-400 mt-1.5 select-none">
-                {isListening ? t.ustozAi.listening : t.ustozAi.tapToTalk}
+                {isListening
+                  ? t.ustozAi.listening
+                  : isSpeaking
+                  ? language === 'ru'
+                    ? `${t.ustozAi.name} говорит... (нажмите для стопа)`
+                    : language === 'en'
+                    ? `${t.ustozAi.name} is speaking... (tap to stop)`
+                    : `${t.ustozAi.name} gapirmoqda... (to‘xtatish uchun bosing)`
+                  : t.ustozAi.tapToTalk}
               </span>
 
               {/* Gray Keyboard Icon Button positioned to the right of the Mic Orb (exact screenshot placement) */}
