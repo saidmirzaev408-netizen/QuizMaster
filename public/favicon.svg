@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <defs>
+    <linearGradient id="qm-favicon-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7B3FF2" />
+      <stop offset="52%" stop-color="#4485EC" />
+      <stop offset="100%" stop-color="#0FC5E8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Squircle Background -->
+  <rect x="4" y="4" width="152" height="152" rx="38" fill="url(#qm-favicon-bg)" />
+
+  <!-- Golden Crown + 3 Pearls -->
+  <path
+    d="M39 56 L52 34 L80 50 L108 34 L121 56 Z"
+    fill="#FCE068"
+    stroke="#FCE068"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <circle cx="52" cy="33" r="6.5" fill="#FCE068" />
+  <circle cx="80" cy="22" r="6.5" fill="#FCE068" />
+  <circle cx="108" cy="33" r="6.5" fill="#FCE068" />
+
+  <!-- Bold White Rounded Question Mark -->
+  <path
+    d="M58 83 C58 64, 103 64, 103 84 C103 97, 80 98, 80 112"
+    stroke="#FFFFFF"
+    stroke-width="15.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="80" cy="135" r="9" fill="#FFFFFF" />
+</svg>
+
