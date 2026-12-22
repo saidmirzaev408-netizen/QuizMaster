@@ -35,35 +35,28 @@ function selectBestVoice(voices = [], language = 'uz') {
         (v.name.includes('Natural') || v.name.includes('Google'))
     ) || voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
 
-  if (language === 'ru') {
-    return findByPrefix('ru') || voices[0];
-  }
-  if (language === 'en') {
-    return findByPrefix('en-us') || findByPrefix('en') || voices[0];
-  }
-  // Uzbek: use native uz-UZ if installed, otherwise smooth Turkish (Latin phonetic match) or Russian/default
+  if (language === 'ru') return findByPrefix('ru') || voices[0];
+  if (language === 'en') return findByPrefix('en-us') || findByPrefix('en') || voices[0];
   return findByPrefix('uz') || findByPrefix('tr') || findByPrefix('ru') || voices[0];
 }
 
-// Format current clock time like "at 10:25 AM" / "soat 10:25"
-function getTimeStamp(language = 'uz', prefix = 'at') {
+// Format current clock time like "7:27 PM" / "19:27"
+function getTimeStamp(language = 'uz') {
   const now = new Date();
   if (language === 'en') {
-    const tStr = now.toLocaleTimeString('en-US', {
+    return now.toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',
       hour12: true
     });
-    return `${prefix} ${tStr}`;
   }
-  const tStr = now.toLocaleTimeString('ru-RU', {
+  return now.toLocaleTimeString('ru-RU', {
     hour: '2-digit',
     minute: '2-digit'
   });
-  return `${prefix} ${tStr}`;
 }
 
-// Pick one random shuffled question across all 6 categories for conversational Mini-Quiz
+// Pick one random shuffled question across all 6 categories for inline Mini-Quiz
 function pickRandomMiniQuestion() {
   const catKeys = Object.keys(quizData);
   const randomCat = catKeys[Math.floor(Math.random() * catKeys.length)];
@@ -75,7 +68,44 @@ function pickRandomMiniQuestion() {
 }
 
 /**
- * Lightweight inline Markdown formatter for Ustoz AI bubbles
+ * Glowing Neon-Purple Brain Icon matching the AI Teacher reference screenshot
+ */
+function NeonBrainIcon({ className = 'w-8 h-8' }) {
+  return (
+    <svg className={className} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="neonBrainGrad" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#C084FC" />
+          <stop offset="0.5" stopColor="#9333EA" />
+          <stop offset="1" stopColor="#6366F1" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M23 11C18.5 11 15 14 14.2 18C11.2 18.8 9 21.6 9 25C9 28.1 10.9 30.8 13.7 31.8C14.3 35.3 17.4 38 21.2 38H23V11Z"
+        stroke="url(#neonBrainGrad)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M25 11C29.5 11 33 14 33.8 18C36.8 18.8 39 21.6 39 25C39 28.1 37.1 30.8 34.3 31.8C33.7 35.3 30.6 38 26.8 38H25V11Z"
+        stroke="url(#neonBrainGrad)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M17 19C19 19 20 20.5 20 22.5M15 26C17.5 26 19 27.5 19 30M31 19C29 19 28 20.5 28 22.5M33 26C30.5 26 29 27.5 29 30"
+        stroke="#E9D5FF"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Lightweight inline Markdown formatter for AI Teacher bubbles
  */
 function FormattedMessage({ text }) {
   const lines = String(text || '').split('\n');
@@ -87,7 +117,7 @@ function FormattedMessage({ text }) {
         return (
           <code
             key={idx}
-            className="px-1.5 py-0.5 mx-0.5 rounded bg-indigo-50 dark:bg-slate-900 text-[#2E1490] dark:text-indigo-300 font-mono text-xs font-semibold"
+            className="px-1.5 py-0.5 mx-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/30 font-mono text-xs font-semibold"
           >
             {part.slice(1, -1)}
           </code>
@@ -95,14 +125,14 @@ function FormattedMessage({ text }) {
       }
       if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
         return (
-          <strong key={idx} className="font-bold text-slate-900 dark:text-white">
+          <strong key={idx} className="font-bold text-white">
             {part.slice(2, -2)}
           </strong>
         );
       }
       if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
         return (
-          <em key={idx} className="italic">
+          <em key={idx} className="italic text-purple-200">
             {part.slice(1, -1)}
           </em>
         );
@@ -125,12 +155,14 @@ function FormattedMessage({ text }) {
 }
 
 /**
- * UstozAI Component — Exact "Ai Teacher" Design from Reference Screenshot:
- * - Deep Royal-Purple Header (#2B128F) with Player Profile + Points on left, "Ustoz AI" centered, Double Gears on right
- * - Right-aligned white pill bubbles for AI Teacher + timestamps
- * - Left-aligned electric-blue (#0B77E3) pill bubbles for Student + timestamps
- * - Inline conversational Mini-Quizzes ("Quiz #1 • 10 points possible") with floating pill chips & glossy green "✓" selection
- * - Bottom Dock with centered 3D Glowing Purple Microphone Orb ("Tap to talk" via Web Speech API) + Keyboard icon toggle
+ * UstozAI Component — Obsidian Dark & Glowing Neon-Purple AI Teacher Workspace
+ * Features:
+ * - Left Neon-Purple AI Teacher sidebar (Chat, Quizzes, Study Plan, Progress, Settings, Pro/Voice card, Profile)
+ * - Top Quick Actions bar (New Quiz, Study Plan, My Progress, Voice toggle, Language switcher, Close)
+ * - Flowing neon-purple wave ambient background
+ * - Left AI glass bubbles with glowing brain avatar + Right purple gradient student bubbles
+ * - Interactive 2x2 radio-card inline Mini-Quizzes ("Quiz #1 • 10 points • Multiple Choice")
+ * - Voice SpeechSynthesis (AI talks aloud) + Web Speech API Microphone + Always-ready Chat Input Bar
  */
 export default function UstozAI({
   isOpen,
@@ -147,6 +179,7 @@ export default function UstozAI({
   onConsumeTrigger
 }) {
   const [messages, setMessages] = useState([]);
+  const [activeNav, setActiveNav] = useState('chat');
   const [bonusPoints, setBonusPoints] = useState(() => {
     try {
       return Number(localStorage.getItem('quizmaster_ustoz_xp') || 0);
@@ -155,7 +188,6 @@ export default function UstozAI({
     }
   });
   const [quizCounter, setQuizCounter] = useState(1);
-  const [showKeyboard, setShowKeyboard] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -191,7 +223,6 @@ export default function UstozAI({
   const inputRef = useRef(null);
   const recognitionRef = useRef(null);
 
-  // Total points displayed under player's name in top-left purple header
   const leaderboardUserPts = leaderboard
     .filter((e) =>
       username.trim()
@@ -200,29 +231,111 @@ export default function UstozAI({
     )
     .reduce((sum, e) => sum + (e.score || 0), 0);
   const displayPoints = (leaderboardUserPts || 260) + bonusPoints;
-  const playerLevel = Math.max(1, Math.floor(displayPoints / 100) + 1);
+  const displayName = username?.trim() || t.edunova?.roleLabel || 'Student';
 
-  // Build initial 2 greeting bubbles + first interactive Mini-Quiz so it looks alive like the screenshot!
-  function buildInitialConversation(dict, langCode) {
-    const stamp = getTimeStamp(langCode, dict.ustozAi.atPrefix);
+  const ui = {
+    uz: {
+      subtitle: 'Shaxsiy o‘quv yordamchingiz',
+      navChat: 'Suhbat',
+      navQuizzes: 'Testlar',
+      navPlan: 'O‘quv rejasi',
+      navProgress: 'Natijalarim',
+      navSettings: 'Sozlamalar',
+      quickActions: 'Tezkor amallar:',
+      newQuiz: 'Yangi Test',
+      studyPlan: 'O‘quv rejasi',
+      myProgress: 'Natijalarim',
+      multipleChoice: '10 ball • 4 ta variant',
+      nextQuizBtn: 'Keyingi Test',
+      startQuizBtn: 'Yangi Test',
+      proTitle: 'Ovozli Ustoz AI',
+      proDesc: 'Savollarni ovozli tushuntiradi va suhbatlashadi!',
+      proBtnOn: 'Ovoz: YOQILGAN',
+      proBtnOff: 'Ovoz: O‘CHIQ',
+      role: 'O‘quvchi',
+      backLabel: 'QuizMasterga qaytish',
+      typePlaceholder: 'Xabaringizni yozing yoki mikrofonga bosing...'
+    },
+    ru: {
+      subtitle: 'Ваш личный помощник',
+      navChat: 'Чат',
+      navQuizzes: 'Тесты',
+      navPlan: 'План учёбы',
+      navProgress: 'Прогресс',
+      navSettings: 'Настройки',
+      quickActions: 'Быстрые действия:',
+      newQuiz: 'Новый тест',
+      studyPlan: 'План учёбы',
+      myProgress: 'Мой прогресс',
+      multipleChoice: '10 баллов • Выбор ответа',
+      nextQuizBtn: 'Следующий тест',
+      startQuizBtn: 'Начать тест',
+      proTitle: 'Голосовой ИИ',
+      proDesc: 'Объясняет темы голосом и помогает с тестами!',
+      proBtnOn: 'Голос: ВКЛ',
+      proBtnOff: 'Голос: ВЫКЛ',
+      role: 'Ученик',
+      backLabel: 'Назад в QuizMaster',
+      typePlaceholder: 'Напишите сообщение или нажмите микрофон...'
+    },
+    en: {
+      subtitle: 'Your Personal Learning Assistant',
+      navChat: 'Chat',
+      navQuizzes: 'Quizzes',
+      navPlan: 'Study Plan',
+      navProgress: 'Progress',
+      navSettings: 'Settings',
+      quickActions: 'Quick Actions:',
+      newQuiz: 'New Quiz',
+      studyPlan: 'Study Plan',
+      myProgress: 'My Progress',
+      multipleChoice: '10 points • Multiple Choice',
+      nextQuizBtn: 'Next Quiz',
+      startQuizBtn: 'Start Quiz',
+      proTitle: 'Voice AI Mode',
+      proDesc: 'Interactive voice explanations and personalized learning!',
+      proBtnOn: 'Voice: ON',
+      proBtnOff: 'Voice: OFF',
+      role: 'Student',
+      backLabel: 'Back to QuizMaster',
+      typePlaceholder: 'Type your message...'
+    }
+  }[language] || {
+    subtitle: 'Your Personal Learning Assistant',
+    navChat: 'Chat',
+    navQuizzes: 'Quizzes',
+    navPlan: 'Study Plan',
+    navProgress: 'Progress',
+    navSettings: 'Settings',
+    quickActions: 'Quick Actions:',
+    newQuiz: 'New Quiz',
+    studyPlan: 'Study Plan',
+    myProgress: 'My Progress',
+    multipleChoice: '10 points • Multiple Choice',
+    nextQuizBtn: 'Next Quiz',
+    startQuizBtn: 'Start Quiz',
+    proTitle: 'Voice AI Mode',
+    proDesc: 'Interactive voice explanations and personalized learning!',
+    proBtnOn: 'Voice: ON',
+    proBtnOff: 'Voice: OFF',
+    role: 'Student',
+    backLabel: 'Back to QuizMaster',
+    typePlaceholder: 'Type your message...'
+  };
+
+  function buildInitialConversation(langCode) {
+    const stamp = getTimeStamp(langCode);
     const firstQ = pickRandomMiniQuestion();
-
     return [
       {
-        id: 'intro-1',
-        type: 'ai',
-        textKey: 'intro1',
-        time: stamp
-      },
-      {
-        id: 'intro-2',
-        type: 'ai',
+        id: 'intro-user',
+        type: 'user',
         textKey: 'intro2',
         time: stamp
       },
       {
-        id: 'sample-user-yes',
-        type: 'user',
+        id: 'intro-ai',
+        type: 'ai',
         textKey: 'yesStartReply',
         time: stamp
       },
@@ -237,34 +350,24 @@ export default function UstozAI({
     ];
   }
 
-  // Initialize conversation once
   useEffect(() => {
     setMessages((prev) => {
       if (prev.length === 0) {
         setQuizCounter(2);
-        return buildInitialConversation(t, language);
+        return buildInitialConversation(language);
       }
       return prev;
     });
   }, []);
 
-  // Auto-scroll to bottom when messages update
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
       }, 60);
     }
-  }, [messages, isTyping, isOpen, showKeyboard]);
+  }, [messages, isTyping, isOpen]);
 
-  // Focus text input when keyboard bar is opened
-  useEffect(() => {
-    if (isOpen && showKeyboard) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
-  }, [isOpen, showKeyboard]);
-
-  // Clean up SpeechRecognition & SpeechSynthesis if closed or unmounted
   function stopSpeaking() {
     try {
       if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -275,7 +378,6 @@ export default function UstozAI({
     setSpeakingMsgId(null);
   }
 
-  // Speak any Ustoz AI message out loud with natural voice synthesis
   function speakText(text, msgId = null, force = false) {
     if (!force && !voiceEnabled) return;
     if (typeof window === 'undefined' || !window.speechSynthesis) return;
@@ -318,7 +420,6 @@ export default function UstozAI({
     }
   }
 
-  // Preload system voices (Chrome loads voices asynchronously)
   useEffect(() => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.getVoices();
@@ -326,7 +427,6 @@ export default function UstozAI({
     return () => stopSpeaking();
   }, []);
 
-  // Toggle auto-voice on/off and save preference
   function handleToggleVoiceEnabled() {
     setVoiceEnabled((prev) => {
       const next = !prev;
@@ -350,9 +450,9 @@ export default function UstozAI({
     }
   }, [isOpen]);
 
-  // Launch a new inline Mini-Quiz inside the chat feed
   function pushNewMiniQuiz(includeUserBubble = false) {
-    const stamp = getTimeStamp(language, t.ustozAi.atPrefix);
+    setActiveNav('quizzes');
+    const stamp = getTimeStamp(language);
     const nextQ = pickRandomMiniQuestion();
     const nextNum = quizCounter;
     setQuizCounter((n) => n + 1);
@@ -380,13 +480,11 @@ export default function UstozAI({
       }
     ]);
 
-    // Read the new mini-quiz question out loud!
     speakText(getLocalizedText(nextQ.question, language), newQuizId);
   }
 
-  // Handle clicking one of the floating pill options on an inline Mini-Quiz
   function handleSelectMiniQuizOption(messageId, optionIdx) {
-    const stamp = getTimeStamp(language, t.ustozAi.atPrefix);
+    const stamp = getTimeStamp(language);
     let answeredCorrectly = false;
     let correctOptionObj = null;
 
@@ -395,10 +493,7 @@ export default function UstozAI({
         if (m.id !== messageId || m.selectedIdx !== null) return m;
         answeredCorrectly = optionIdx === m.questionObj.answer;
         correctOptionObj = m.questionObj.options[m.questionObj.answer];
-        return {
-          ...m,
-          selectedIdx: optionIdx
-        };
+        return { ...m, selectedIdx: optionIdx };
       })
     );
 
@@ -431,10 +526,9 @@ export default function UstozAI({
         ? t.ustozAi.correctBubble
         : t.ustozAi.wrongBubble(getLocalizedText(correctOptionObj, language));
       speakText(spokenFeedback, fbId);
-    }, 320);
+    }, 300);
   }
 
-  // Send a student text/voice prompt to Ustoz AI
   async function sendPrompt(displayText, intent = null) {
     const trimmed = (displayText || '').trim();
     if (!trimmed || isTyping) return;
@@ -444,7 +538,7 @@ export default function UstozAI({
       return;
     }
 
-    const stamp = getTimeStamp(language, t.ustozAi.atPrefix);
+    const stamp = getTimeStamp(language);
     const userMsg = {
       id: `u-${Date.now()}`,
       type: 'user',
@@ -479,18 +573,16 @@ export default function UstozAI({
           id: aiId,
           type: 'ai',
           text: replyText,
-          time: getTimeStamp(language, t.ustozAi.atPrefix)
+          time: getTimeStamp(language)
         }
       ]);
 
-      // Speak Ustoz AI's reply out loud automatically!
       speakText(replyText, aiId);
     } finally {
       setIsTyping(false);
     }
   }
 
-  // Handle external triggers from Quiz ("Ask Hint") or Result ("Analyze Mistakes")
   useEffect(() => {
     if (externalTrigger && isOpen) {
       sendPrompt(externalTrigger.label, externalTrigger.intent);
@@ -498,11 +590,9 @@ export default function UstozAI({
     }
   }, [externalTrigger, isOpen]);
 
-  // Web Speech API Microphone Handler ("Tap to talk")
   function handleMicToggle() {
     setVoiceNotice('');
 
-    // If Ustoz AI is currently speaking, tapping the orb stops speech right away
     if (isSpeaking) {
       stopSpeaking();
       return;
@@ -513,7 +603,7 @@ export default function UstozAI({
 
     if (!SpeechRecognition) {
       setVoiceNotice(t.ustozAi.voiceUnsupported);
-      setShowKeyboard(true);
+      inputRef.current?.focus();
       return;
     }
 
@@ -532,31 +622,20 @@ export default function UstozAI({
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
-      recognition.onstart = () => {
-        setIsListening(true);
-      };
-
+      recognition.onstart = () => setIsListening(true);
       recognition.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript;
         if (transcript && transcript.trim()) {
           sendPrompt(transcript.trim());
         }
       };
-
-      recognition.onerror = () => {
-        setIsListening(false);
-        setShowKeyboard(true);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
+      recognition.onerror = () => setIsListening(false);
+      recognition.onend = () => setIsListening(false);
 
       recognitionRef.current = recognition;
       recognition.start();
     } catch (e) {
       setIsListening(false);
-      setShowKeyboard(true);
     }
   }
 
@@ -577,40 +656,88 @@ export default function UstozAI({
 
   function handleResetConversation() {
     setQuizCounter(2);
-    setMessages(buildInitialConversation(t, language));
+    setMessages(buildInitialConversation(language));
     setShowSettings(false);
   }
 
-  // Quick topic & helper pills
-  const quickChips = [
-    ...(currentPage === 'quiz' && currentQuestion
-      ? [{ label: t.ustozAi.chipHint, intent: 'hint' }]
-      : []),
-    ...(lastResult
-      ? [{ label: t.ustozAi.chipAnalyze, intent: 'analyze_result' }]
-      : []),
-    { label: t.ustozAi.chipMiniQuiz, intent: 'start_mini_quiz' },
-    { label: t.ustozAi.chipPlan, intent: 'study_plan' },
-    { label: t.ustozAi.chipReact, query: 'React Hook useState useEffect JSX' },
-    { label: t.ustozAi.chipCss, query: 'CSS Flexbox Grid Box Model' },
-    { label: t.ustozAi.chipCs, query: 'Informatika Binary CPU RAM' }
-  ];
+  function handleQuickAction(actionId) {
+    setActiveNav(actionId);
+    if (actionId === 'quizzes') {
+      pushNewMiniQuiz(true);
+    } else if (actionId === 'plan') {
+      sendPrompt(ui.studyPlan, 'study_plan');
+    } else if (actionId === 'progress') {
+      sendPrompt(
+        ui.myProgress,
+        lastResult ? 'analyze_result' : 'study_plan'
+      );
+    } else if (actionId === 'settings') {
+      setShowSettings((prev) => !prev);
+    } else {
+      setShowSettings(false);
+    }
+  }
 
-  const displayName = username?.trim() || t.edunova?.roleLabel || 'Student';
+  const sidebarItems = [
+    {
+      id: 'chat',
+      label: ui.navChat,
+      icon: (
+        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+        </svg>
+      )
+    },
+    {
+      id: 'quizzes',
+      label: ui.navQuizzes,
+      icon: (
+        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M5 3h14a1 1 0 011 1v3a5 5 0 01-4.001 4.9A5.002 5.002 0 0113 15.9V19h4v2H7v-2h4v-3.1a5.002 5.002 0 01-2.999-3.999A5 5 0 014 7V4a1 1 0 011-1z" />
+        </svg>
+      )
+    },
+    {
+      id: 'plan',
+      label: ui.navPlan,
+      icon: (
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      )
+    },
+    {
+      id: 'progress',
+      label: ui.navProgress,
+      icon: (
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      )
+    },
+    {
+      id: 'settings',
+      label: ui.navSettings,
+      icon: (
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      )
+    }
+  ];
 
   return (
     <>
-      {/* Floating Glowing Purple Mic/AI Orb Button when Ai Teacher screen is closed */}
+      {/* Floating Glowing Neon-Purple AI Teacher Orb when closed */}
       {!isOpen && (
         <button
           type="button"
           onClick={onToggleOpen}
-          className="fixed bottom-5 right-5 z-40 group flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-gradient-to-r from-[#2D1294] to-[#6D28D9] text-white shadow-[0_8px_24px_rgba(91,33,182,0.45)] hover:shadow-[0_10px_28px_rgba(91,33,182,0.6)] hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-purple-400"
+          className="fixed bottom-5 right-5 z-40 group flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-gradient-to-r from-[#1A103D] via-[#4C1D95] to-[#7C3AED] text-white border border-purple-400/40 shadow-[0_8px_28px_rgba(124,58,237,0.5)] hover:shadow-[0_10px_34px_rgba(147,51,234,0.65)] hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-purple-400"
         >
-          <span className="w-9 h-9 rounded-full bg-gradient-to-b from-[#A855F7] via-[#7C3AED] to-[#4C1D95] ring-2 ring-purple-300/60 flex items-center justify-center shadow-inner">
-            <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
-            </svg>
+          <span className="w-9 h-9 rounded-full bg-purple-500/20 border border-purple-300/40 flex items-center justify-center shadow-[0_0_14px_rgba(168,85,247,0.55)]">
+            <NeonBrainIcon className="w-6 h-6" />
           </span>
           <span className="text-xs sm:text-sm font-extrabold tracking-wide">
             {t.ustozAi.fabLabel}
@@ -618,491 +745,619 @@ export default function UstozAI({
         </button>
       )}
 
-      {/* Full-Screen "Ai Teacher" Workspace matching uploaded screenshot */}
+      {/* Full-Screen Obsidian & Neon-Purple AI Teacher Workspace */}
       {isOpen && (
         <div
           role="dialog"
           aria-label={t.ustozAi.name}
-          className="fixed inset-0 z-50 flex flex-col bg-[#F5F6FA] dark:bg-slate-900 text-slate-800 dark:text-slate-100 animate-fade-in"
+          className="fixed inset-0 z-50 flex bg-[#060611] text-slate-100 animate-fade-in overflow-hidden"
         >
+          {/* Ambient Flowing Neon-Purple Light Waves Background */}
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 w-full h-full opacity-55"
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="none"
+            fill="none"
+          >
+            <defs>
+              <linearGradient id="purpleWave1" x1="0" y1="0" x2="1440" y2="900" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#9333EA" stopOpacity="0.05" />
+                <stop offset="0.5" stopColor="#7C3AED" stopOpacity="0.38" />
+                <stop offset="1" stopColor="#A855F7" stopOpacity="0.08" />
+              </linearGradient>
+              <linearGradient id="purpleWave2" x1="1440" y1="200" x2="200" y2="900" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#C084FC" stopOpacity="0.45" />
+                <stop offset="0.6" stopColor="#6D28D9" stopOpacity="0.22" />
+                <stop offset="1" stopColor="#3B0764" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M-60 440 C220 620, 420 820, 740 780 C1040 740, 1210 380, 1520 280 L1520 920 L-60 920 Z"
+              fill="url(#purpleWave1)"
+            />
+            <path
+              d="M900 900 C1080 650, 1240 500, 1500 420"
+              stroke="url(#purpleWave2)"
+              strokeWidth="44"
+              strokeLinecap="round"
+            />
+            <path
+              d="M-40 540 C160 660, 260 800, 460 880"
+              stroke="url(#purpleWave2)"
+              strokeWidth="26"
+              strokeLinecap="round"
+            />
+          </svg>
+
           {/* =================================================================
-              TOP ROYAL-PURPLE HEADER BAR (Exact Ai Teacher Layout)
+              LEFT OBSIDIAN-PURPLE SIDEBAR (Desktop)
              ================================================================= */}
-          <header className="bg-gradient-to-r from-[#250D82] via-[#2F1398] to-[#250D82] text-white shadow-md px-4 sm:px-7 py-3 shrink-0">
-            <div className="max-w-5xl mx-auto grid grid-cols-12 items-center gap-2">
-              {/* Left: Back Button + Player Avatar, Name, Blue Badge & Points */}
-              <div className="col-span-5 flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+          <aside className="hidden md:flex w-64 shrink-0 flex-col justify-between bg-[#0B0B18]/95 backdrop-blur-xl border-r border-purple-500/25 relative z-10">
+            <div>
+              {/* Brand Header with Glowing Neon Brain */}
+              <div className="px-5 pt-5 pb-4 flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-purple-500/15 border border-purple-400/35 shadow-[0_0_22px_rgba(168,85,247,0.45)] flex items-center justify-center shrink-0">
+                  <NeonBrainIcon className="w-8 h-8" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-base font-extrabold text-white tracking-tight truncate">
+                    {t.ustozAi.name}
+                  </h1>
+                  <p className="text-[11px] text-slate-400 leading-tight truncate">
+                    {ui.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              {/* Sidebar Nav Links */}
+              <nav className="px-3.5 mt-2 space-y-1.5">
+                {sidebarItems.map((item) => {
+                  const isActive = activeNav === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleQuickAction(item.id)}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#7C3AED] via-[#6D28D9] to-[#4C1D95]/60 text-white shadow-[0_0_20px_rgba(124,58,237,0.45)] border border-purple-400/35'
+                          : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+                      }`}
+                    >
+                      <span className={isActive ? 'text-white' : 'text-slate-400'}>
+                        {item.icon}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Back to QuizMaster Link */}
+              <div className="px-3.5 mt-4 pt-3 border-t border-white/10">
                 <button
                   type="button"
                   onClick={onToggleOpen}
-                  className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold text-white transition-colors shrink-0 focus:outline-none focus:ring-2 focus:ring-white/60"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-amber-300 hover:bg-amber-500/10 transition-colors"
                 >
-                  {t.ustozAi.backToApp}
+                  <span>←</span>
+                  <span className="truncate">{ui.backLabel}</span>
                 </button>
+              </div>
+            </div>
 
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {/* Profile Avatar with Mini Language Badge */}
-                  <div className="relative shrink-0 hidden xs:block sm:block">
-                    <div className="w-10 h-10 rounded-full border-2 border-white/90 bg-gradient-to-br from-amber-400 via-orange-500 to-indigo-600 flex items-center justify-center text-xs font-extrabold text-white shadow-sm">
-                      {getInitials(displayName)}
-                    </div>
-                    <span className="absolute -bottom-0.5 -right-1 px-1 py-[1px] rounded-full bg-white text-[#250D82] text-[8px] font-extrabold shadow">
-                      {language.toUpperCase()}
-                    </span>
+            {/* Bottom Gold-Crown Voice Mode Card + Profile */}
+            <div className="p-3.5 space-y-3">
+              <div className="rounded-2xl bg-gradient-to-b from-[#17122B] to-[#0E0C1D] border border-purple-500/35 p-3.5 shadow-[0_0_20px_rgba(124,58,237,0.16)]">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0 shadow-[0_0_12px_rgba(245,158,11,0.35)]">
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
+                    </svg>
                   </div>
-
-                  {/* Player Name + Sky Blue Level Pill + Points Count */}
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs sm:text-sm font-semibold text-white truncate max-w-[110px] sm:max-w-[150px]">
-                        {displayName}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded bg-[#1890FF] text-white text-[10px] font-bold leading-none shrink-0">
-                        Lv.{playerLevel}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-indigo-200/80 leading-tight mt-0.5">
-                      {displayPoints} {t.ustozAi.pointsSuffix}
+                    <p className="text-xs font-extrabold text-white truncate">
+                      {ui.proTitle}
+                    </p>
+                    <p className="text-[10.5px] text-slate-400 leading-snug mt-0.5">
+                      {ui.proDesc}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleVoiceEnabled}
+                  className={`mt-3 w-full py-1.5 rounded-full text-xs font-extrabold transition-all ${
+                    voiceEnabled
+                      ? 'bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 text-slate-950 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
+                      : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                  }`}
+                >
+                  {voiceEnabled ? `🔊 ${ui.proBtnOn}` : `🔇 ${ui.proBtnOff}`}
+                </button>
+              </div>
+
+              {/* Student Profile Footer */}
+              <div className="flex items-center justify-between px-1.5 pt-1">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 ring-2 ring-purple-400/30">
+                    {getInitials(displayName)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white truncate">
+                      {displayName}
+                    </p>
+                    <p className="text-[10.5px] text-slate-400 truncate">
+                      {ui.role} • {displayPoints} pts
                     </p>
                   </div>
                 </div>
               </div>
+            </div>
+          </aside>
 
-              {/* Center: "Ai Teacher / Ustoz AI" Title */}
-              <div className="col-span-3 sm:col-span-4 text-center">
-                <h1 className="text-sm sm:text-xl font-semibold tracking-wide text-white truncate">
-                  {t.ustozAi.name}
-                </h1>
-              </div>
+          {/* =================================================================
+              MAIN RIGHT CHAT WORKSPACE
+             ================================================================= */}
+          <div className="flex-1 flex flex-col min-w-0 relative z-10">
+            {/* TOP QUICK-ACTIONS BAR */}
+            <header className="px-4 sm:px-6 pt-4 pb-2 shrink-0">
+              <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+                {/* Left: Mobile Back + Quick Actions Pill Container */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={onToggleOpen}
+                    className="md:hidden px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-purple-500/30 text-xs font-bold text-white"
+                  >
+                    ←
+                  </button>
 
-              {/* Right: Voice Sound Toggle + Language Switcher + Double Gears Icon */}
-              <div className="col-span-4 sm:col-span-3 flex items-center justify-end gap-1.5 sm:gap-2.5">
-                {/* Speaker Auto-Voice Toggle Button */}
-                <button
-                  type="button"
-                  onClick={handleToggleVoiceEnabled}
-                  title={voiceEnabled ? 'Voice ON' : 'Voice OFF'}
-                  aria-label="Toggle AI voice"
-                  className={`p-1.5 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-white/60 ${
-                    voiceEnabled
-                      ? 'bg-white/15 text-emerald-300 hover:bg-white/25'
-                      : 'bg-white/5 text-white/45 hover:bg-white/15'
-                  }`}
-                >
-                  {voiceEnabled ? (
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                    </svg>
-                  ) : (
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-                    </svg>
-                  )}
-                </button>
+                  <div className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-2xl bg-[#0E0F1F]/90 border border-purple-500/25 shadow-[0_0_20px_rgba(124,58,237,0.12)] overflow-x-auto">
+                    <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 pr-1">
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                      {ui.quickActions}
+                    </span>
 
-                <div>
+                    <button
+                      type="button"
+                      onClick={() => pushNewMiniQuiz(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-purple-500/20 border border-white/10 hover:border-purple-400/40 text-xs font-semibold text-slate-100 transition-all whitespace-nowrap"
+                    >
+                      <span className="text-amber-400">⚡</span>
+                      <span>{ui.newQuiz}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAction('plan')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-purple-500/20 border border-white/10 hover:border-purple-400/40 text-xs font-semibold text-slate-100 transition-all whitespace-nowrap"
+                    >
+                      <span className="text-purple-400">📖</span>
+                      <span>{ui.studyPlan}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAction('progress')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-purple-500/20 border border-white/10 hover:border-purple-400/40 text-xs font-semibold text-slate-100 transition-all whitespace-nowrap"
+                    >
+                      <span className="text-indigo-400">📊</span>
+                      <span>{ui.myProgress}</span>
+                    </button>
+
+                    {currentPage === 'quiz' && currentQuestion && (
+                      <button
+                        type="button"
+                        onClick={() => sendPrompt(t.ustozAi.chipHint, 'hint')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-200 transition-all whitespace-nowrap"
+                      >
+                        <span>💡</span>
+                        <span>{t.ustozAi.chipHint}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right: Voice Toggle + Language Switcher + Close Button */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleVoiceEnabled}
+                    title={voiceEnabled ? 'Voice ON' : 'Voice OFF'}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                      voiceEnabled
+                        ? 'bg-purple-500/20 border-purple-400/40 text-purple-200 shadow-[0_0_12px_rgba(168,85,247,0.3)]'
+                        : 'bg-white/[0.04] border-white/10 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <span>{voiceEnabled ? '🔊' : '🔇'}</span>
+                    {isSpeaking && (
+                      <span className="flex items-center gap-0.5 h-3">
+                        {[0, 0.14, 0.28].map((d, i) => (
+                          <span
+                            key={i}
+                            className="w-0.5 h-full bg-amber-300 rounded-full animate-voice-bar"
+                            style={{ animationDelay: `${d}s` }}
+                          />
+                        ))}
+                      </span>
+                    )}
+                  </button>
+
                   <LanguageSwitcher
                     language={language}
                     onChangeLanguage={onChangeLanguage}
                     ariaLabel={t.nav.languageLabel}
                   />
+
+                  <button
+                    type="button"
+                    onClick={onToggleOpen}
+                    aria-label="Close AI Teacher"
+                    className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/40 text-slate-300 hover:text-rose-200 flex items-center justify-center transition-colors"
+                  >
+                    ✕
+                  </button>
                 </div>
-
-                {/* Double Gears SVG matching top-right of screenshot */}
-                <button
-                  type="button"
-                  onClick={() => setShowSettings((prev) => !prev)}
-                  title={t.ustozAi.apiTitle}
-                  aria-label={t.ustozAi.apiTitle}
-                  className={`p-1.5 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-white/60 ${
-                    showSettings ? 'bg-white/25' : 'hover:bg-white/15'
-                  }`}
-                >
-                  <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 28 28" stroke="currentColor" strokeWidth="1.7">
-                    {/* Larger bottom-left gear */}
-                    <circle cx="11" cy="17" r="3" />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M11 11.2v1.3m0 9v1.3m-5.8-5.8h1.3m9 0h1.3m-9.9-4.1l.9.9m6.4 6.4l.9.9m0-8.2l-.9.9m-6.4 6.4l-.9.9"
-                    />
-                    {/* Smaller top-right gear */}
-                    <circle cx="19.5" cy="8.5" r="2.1" />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M19.5 4.3v1m0 6.4v1m-4.2-4.2h1m6.4 0h1m-7.4-3l.7.7m4.6 4.6l.7.7m0-6l-.7.7m-4.6 4.6l-.7.7"
-                    />
-                  </svg>
-                </button>
               </div>
-            </div>
-          </header>
+            </header>
 
-          {/* Optional Settings & Reset Bar (when Gears icon is clicked) */}
-          {showSettings && (
-            <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 py-3 shadow-sm">
-              <div className="max-w-xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <form onSubmit={handleSaveApiKey} className="flex-1 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-800 dark:text-white">
-                      {t.ustozAi.apiTitle}
-                    </span>
-                    {hasSavedKey && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 text-[10px] font-bold">
-                        {t.ustozAi.apiSavedBadge}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {t.ustozAi.apiDesc}
-                  </p>
-                  <div className="flex items-center gap-2 pt-0.5">
-                    <input
-                      type="password"
-                      value={apiKeyInput}
-                      onChange={(e) => setApiKeyInput(e.target.value)}
-                      placeholder={t.ustozAi.apiPlaceholder}
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    />
-                    <button
-                      type="submit"
-                      className="px-3.5 py-1.5 rounded-lg bg-[#2F1398] hover:bg-[#250D82] text-white font-semibold"
-                    >
-                      {t.ustozAi.apiSave}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleResetConversation}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold"
-                    >
-                      {t.ustozAi.clearChat}
-                    </button>
-                  </div>
-                </form>
+            {/* Optional Settings Drawer (API Key + Reset Chat) */}
+            {showSettings && (
+              <div className="px-4 sm:px-6 pb-2 shrink-0">
+                <div className="max-w-3xl mx-auto rounded-2xl bg-[#121326] border border-purple-500/35 p-4 shadow-xl text-xs">
+                  <form onSubmit={handleSaveApiKey} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-white">{t.ustozAi.apiTitle}</span>
+                        {hasSavedKey && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                            {t.ustozAi.apiSavedBadge}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowSettings(false)}
+                        className="text-slate-400 hover:text-white"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-400">{t.ustozAi.apiDesc}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="password"
+                        value={apiKeyInput}
+                        onChange={(e) => setApiKeyInput(e.target.value)}
+                        placeholder={t.ustozAi.apiPlaceholder}
+                        className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-purple-500/30 bg-[#0A0A17] text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white font-bold"
+                      >
+                        {t.ustozAi.apiSave}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetConversation}
+                        className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-semibold"
+                      >
+                        {t.ustozAi.clearChat}
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* =================================================================
-              CENTERED CONVERSATION CANVAS
-             ================================================================= */}
-          <div className="flex-1 overflow-y-auto px-4 py-7">
-            <div className="max-w-[560px] mx-auto space-y-4">
-              {messages.map((msg) => {
-                /* 1. AI Teacher White Pill Bubble (Right-aligned like reference image) */
-                if (msg.type === 'ai') {
-                  const contentText = msg.isFeedback
-                    ? msg.answeredCorrectly
-                      ? t.ustozAi.correctBubble
-                      : t.ustozAi.wrongBubble(
-                          getLocalizedText(msg.correctOptionObj, language)
-                        )
-                    : msg.textKey
-                    ? t.ustozAi[msg.textKey]
-                    : msg.text;
-
-                  return (
-                    <div key={msg.id} className="flex flex-col items-end">
-                      <div className="max-w-[86%] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-5 py-3 rounded-[22px] rounded-br-md shadow-[0_4px_16px_rgba(15,23,42,0.06)] border border-slate-100 dark:border-slate-700/80 text-xs sm:text-[14px]">
-                        <FormattedMessage text={contentText} />
-                      </div>
-                      <div className="flex items-center gap-2 mt-1 pr-1">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            speakingMsgId === msg.id
-                              ? stopSpeaking()
-                              : speakText(contentText, msg.id, true)
-                          }
-                          title="Listen"
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
-                            speakingMsgId === msg.id
-                              ? 'bg-purple-100 dark:bg-purple-900/50 text-[#7C3AED] dark:text-purple-300'
-                              : 'text-slate-400 hover:text-[#7C3AED] hover:bg-slate-100 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          <span>{speakingMsgId === msg.id ? '⏹' : '🔊'}</span>
-                        </button>
-                        <span className="text-[10px] text-slate-400">
-                          {msg.time}
-                        </span>
-                      </div>
-
-                      {msg.showNextQuizBtn && (
-                        <button
-                          type="button"
-                          onClick={() => pushNewMiniQuiz(false)}
-                          className="mt-2 px-4 py-1.5 rounded-full bg-white dark:bg-slate-800 hover:border-emerald-400 border border-slate-200 dark:border-slate-600 shadow-sm text-xs font-bold text-[#2F1398] dark:text-indigo-300 transition-all hover:-translate-y-0.5"
-                        >
-                          {t.ustozAi.nextQuestionChip}
-                        </button>
-                      )}
-                    </div>
-                  );
-                }
-
-                /* 2. Student Electric-Blue Pill Bubble (Left-aligned like reference image) */
-                if (msg.type === 'user') {
-                  const contentText = msg.textKey
-                    ? t.ustozAi[msg.textKey]
-                    : msg.text;
-
-                  return (
-                    <div key={msg.id} className="flex flex-col items-start">
-                      <div className="max-w-[84%] bg-[#0B77E3] text-white px-5 py-3 rounded-[22px] rounded-bl-md shadow-[0_5px_15px_rgba(11,119,227,0.28)] text-xs sm:text-[14px] font-medium">
-                        {contentText}
-                      </div>
-                      <span className="text-[10px] text-slate-400 mt-1 pl-1">
-                        {msg.time}
-                      </span>
-                    </div>
-                  );
-                }
-
-                /* 3. Inline Conversational Mini-Quiz Block ("Quiz #1 • 10 points possible" + White Pill Chips) */
-                if (msg.type === 'mini_quiz') {
-                  const qText = getLocalizedText(
-                    msg.questionObj.question,
-                    language
-                  );
-                  const isAnswered = msg.selectedIdx !== null;
-
-                  return (
-                    <div key={msg.id} className="pt-2 space-y-3">
-                      {/* Quiz #N Header + Divider Line */}
-                      <div className="border-b border-slate-200/80 dark:border-slate-700/80 pb-2">
-                        <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                          {t.ustozAi.miniQuizLabel(msg.quizNumber)}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          {t.ustozAi.pointsPossible}
-                        </p>
-                      </div>
-
-                      {/* AI Question White Bubble (Right-aligned) */}
-                      <div className="flex flex-col items-end">
-                        <div className="max-w-[90%] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-5 py-3 rounded-[22px] rounded-br-md shadow-[0_4px_16px_rgba(15,23,42,0.06)] border border-slate-100 dark:border-slate-700/80 text-xs sm:text-[14px] font-medium">
-                          {qText}
-                        </div>
-                        <div className="flex items-center gap-2 mt-1 pr-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              speakingMsgId === msg.id
-                                ? stopSpeaking()
-                                : speakText(qText, msg.id, true)
-                            }
-                            title="Listen"
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
-                              speakingMsgId === msg.id
-                                ? 'bg-purple-100 dark:bg-purple-900/50 text-[#7C3AED] dark:text-purple-300'
-                                : 'text-slate-400 hover:text-[#7C3AED] hover:bg-slate-100 dark:hover:bg-slate-800'
-                            }`}
-                          >
-                            <span>{speakingMsgId === msg.id ? '⏹' : '🔊'}</span>
-                          </button>
-                          <span className="text-[10px] text-slate-400">
-                            {msg.time}
+            {/* =================================================================
+                CHAT CONVERSATION FEED
+               ================================================================= */}
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4">
+              <div className="max-w-4xl mx-auto space-y-5">
+                {messages.map((msg) => {
+                  /* 1. Student Purple Gradient Bubble (Right-aligned like reference) */
+                  if (msg.type === 'user') {
+                    const contentText = msg.textKey
+                      ? t.ustozAi[msg.textKey]
+                      : msg.text;
+                    return (
+                      <div key={msg.id} className="flex justify-end items-start gap-3">
+                        <div className="flex flex-col items-end max-w-[80%]">
+                          <div className="px-5 py-3 rounded-2xl rounded-tr-sm bg-gradient-to-r from-[#7C3AED] to-[#6366F1] text-white text-xs sm:text-sm font-medium shadow-[0_6px_24px_rgba(124,58,237,0.42)]">
+                            {contentText}
+                          </div>
+                          <span className="text-[10.5px] text-slate-400 mt-1.5 pr-1 flex items-center gap-1">
+                            <span>{msg.time}</span>
+                            <span className="text-sky-400">✓✓</span>
                           </span>
                         </div>
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 ring-2 ring-purple-400/40 shadow-[0_0_14px_rgba(124,58,237,0.45)]">
+                          {getInitials(displayName)}
+                        </div>
                       </div>
-
-                      {/* Floating Pill Option Chips (Turns glossy lime-green with ✓ when correct!) */}
-                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                        {msg.questionObj.options.map((optVal, idx) => {
-                          const optText = getLocalizedText(optVal, language);
-                          const isThisSelected = msg.selectedIdx === idx;
-                          const isThisCorrect = idx === msg.questionObj.answer;
-
-                          let pillStyle =
-                            'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-[0_3px_10px_rgba(0,0,0,0.05)] hover:border-[#4CD137] hover:text-slate-900 dark:hover:text-white';
-
-                          if (isAnswered) {
-                            if (isThisCorrect) {
-                              // Exact glossy lime-green pill with white checkmark from screenshot!
-                              pillStyle =
-                                'bg-gradient-to-b from-[#6EE748] to-[#37C530] text-white font-semibold border border-transparent shadow-[0_5px_14px_rgba(64,209,52,0.42)] scale-[1.02]';
-                            } else if (isThisSelected && !isThisCorrect) {
-                              pillStyle =
-                                'bg-red-500 text-white font-semibold border border-transparent shadow-sm';
-                            } else {
-                              pillStyle =
-                                'bg-white/70 dark:bg-slate-800/50 text-slate-400 border border-slate-200/50 dark:border-slate-700/50 opacity-75';
-                            }
-                          }
-
-                          return (
-                            <button
-                              key={idx}
-                              type="button"
-                              disabled={isAnswered}
-                              onClick={() =>
-                                handleSelectMiniQuizOption(msg.id, idx)
-                              }
-                              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-[13px] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-400 ${pillStyle}`}
-                            >
-                              {isAnswered && isThisCorrect && (
-                                <span className="font-extrabold">✓</span>
-                              )}
-                              <span>{optText}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                }
-
-                return null;
-              })}
-
-              {/* AI Typing Indicator (Right-aligned white bubble) */}
-              {isTyping && (
-                <div className="flex justify-end">
-                  <div className="px-5 py-3.5 rounded-[22px] rounded-br-md bg-white dark:bg-slate-800 shadow-[0_4px_16px_rgba(15,23,42,0.06)] border border-slate-100 dark:border-slate-700 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce" />
-                    <span
-                      className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce"
-                      style={{ animationDelay: '0.15s' }}
-                    />
-                    <span
-                      className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce"
-                      style={{ animationDelay: '0.3s' }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div ref={messagesEndRef} />
-            </div>
-          </div>
-
-          {/* Quick Helper Chips Strip */}
-          <div className="bg-[#F5F6FA] dark:bg-slate-900 px-4 pb-2">
-            <div className="max-w-[560px] mx-auto flex items-center gap-2 overflow-x-auto py-1">
-              {quickChips.map((chip, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  disabled={isTyping}
-                  onClick={() =>
-                    chip.intent
-                      ? sendPrompt(chip.label, chip.intent)
-                      : sendPrompt(chip.query || chip.label)
+                    );
                   }
-                  className="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-slate-800 hover:border-purple-400 text-slate-600 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-sm transition-all"
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-          </div>
 
-          {/* Slide-Up Keyboard Input Bar (toggled by the Keyboard icon next to the Mic Orb) */}
-          {showKeyboard && (
-            <div className="bg-white dark:bg-slate-800 border-t border-slate-200/80 dark:border-slate-700 px-4 pt-3 pb-1">
-              {voiceNotice && (
-                <p className="max-w-[560px] mx-auto text-[11px] text-amber-600 dark:text-amber-400 mb-1.5">
-                  {voiceNotice}
-                </p>
-              )}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendPrompt(inputValue);
-                }}
-                className="max-w-[560px] mx-auto flex items-center gap-2"
-              >
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  placeholder={t.ustozAi.placeholder}
-                  className="flex-1 px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-900 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
-                />
-                <button
-                  type="submit"
-                  disabled={!inputValue.trim() || isTyping}
-                  className="px-5 py-2.5 rounded-full bg-[#0B77E3] hover:bg-[#0964C0] disabled:opacity-45 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
-                >
-                  {t.ustozAi.send}
-                </button>
-              </form>
-            </div>
-          )}
+                  /* 2. AI Teacher Dark Glass Bubble (Left-aligned with Glowing Brain Avatar) */
+                  if (msg.type === 'ai') {
+                    const contentText = msg.isFeedback
+                      ? msg.answeredCorrectly
+                        ? t.ustozAi.correctBubble
+                        : t.ustozAi.wrongBubble(
+                            getLocalizedText(msg.correctOptionObj, language)
+                          )
+                      : msg.textKey
+                      ? t.ustozAi[msg.textKey]
+                      : msg.text;
 
-          {/* =================================================================
-              BOTTOM VOICE & KEYBOARD DOCK (3D Purple Mic Orb + Keyboard Icon)
-             ================================================================= */}
-          <footer className="bg-white dark:bg-slate-800 border-t border-slate-200/70 dark:border-slate-700/80 py-3.5 px-4 shrink-0">
-            <div className="max-w-[560px] mx-auto relative flex flex-col items-center justify-center">
-              {/* Centered 3D Purple-Violet Microphone / Live Voice Equalizer Orb */}
-              <button
-                type="button"
-                onClick={handleMicToggle}
-                aria-label={t.ustozAi.tapToTalk}
-                className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-[#A855F7] via-[#7C3AED] to-[#5B21B6] text-white flex items-center justify-center shadow-[0_8px_22px_rgba(124,58,237,0.45)] ring-4 transition-all duration-200 focus:outline-none ${
-                  isListening
-                    ? 'ring-cyan-400 scale-110 animate-pulse'
-                    : isSpeaking
-                    ? 'ring-emerald-400 scale-105'
-                    : 'ring-purple-200/80 dark:ring-purple-500/30 hover:scale-105'
-                }`}
-              >
-                {/* Inner glossy highlight */}
-                <span className="absolute inset-x-2 top-1 h-4 rounded-full bg-white/25 blur-[1px] pointer-events-none" />
+                    return (
+                      <div key={msg.id} className="flex justify-start items-start gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[#15122B] border border-purple-400/40 shadow-[0_0_18px_rgba(168,85,247,0.45)] flex items-center justify-center shrink-0">
+                          <NeonBrainIcon className="w-7 h-7" />
+                        </div>
 
-                {isSpeaking ? (
-                  /* Animated 5-bar Live Speaking Equalizer */
-                  <span className="relative z-10 flex items-center justify-center gap-1 h-6">
-                    {[0, 0.14, 0.28, 0.12, 0.24].map((delay, i) => (
+                        <div className="flex flex-col items-start max-w-[82%]">
+                          <div className="px-5 py-3.5 rounded-2xl rounded-tl-sm bg-[#131426]/95 border border-purple-500/25 text-slate-100 text-xs sm:text-sm shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
+                            <FormattedMessage text={contentText} />
+                          </div>
+
+                          <div className="flex items-center gap-2.5 mt-1.5 pl-1">
+                            <span className="text-[10.5px] text-slate-400 flex items-center gap-1">
+                              <span className="text-purple-400">✓✓</span>
+                              <span>{msg.time}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                speakingMsgId === msg.id
+                                  ? stopSpeaking()
+                                  : speakText(contentText, msg.id, true)
+                              }
+                              title="Listen"
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold transition-colors ${
+                                speakingMsgId === msg.id
+                                  ? 'bg-purple-500/30 text-purple-200'
+                                  : 'text-slate-400 hover:text-purple-300 hover:bg-white/5'
+                              }`}
+                            >
+                              <span>{speakingMsgId === msg.id ? '⏹' : '🔊'}</span>
+                            </button>
+                          </div>
+
+                          {msg.showNextQuizBtn && (
+                            <button
+                              type="button"
+                              onClick={() => pushNewMiniQuiz(false)}
+                              className="mt-2.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#8B5CF6] hover:to-[#7C3AED] text-white text-xs font-bold shadow-[0_0_18px_rgba(124,58,237,0.45)] transition-all"
+                            >
+                              <span>▷</span>
+                              <span>{ui.nextQuizBtn}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  /* 3. Interactive Inline Quiz Card (2x2 Radio Grid matching reference screenshot) */
+                  if (msg.type === 'mini_quiz') {
+                    const qText = getLocalizedText(msg.questionObj.question, language);
+                    const isAnswered = msg.selectedIdx !== null;
+
+                    return (
+                      <div key={msg.id} className="flex justify-start items-start gap-3">
+                        <div className="w-10 h-10 rounded-full bg-purple-600/25 border border-purple-400/45 shadow-[0_0_20px_rgba(147,51,234,0.5)] flex items-center justify-center text-purple-300 shrink-0 mt-1">
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M4 6h2v2H4V6zm4 0h12v2H8V6zm-4 5h2v2H4v-2zm4 0h12v2H8v-2zm-4 5h2v2H4v-2zm4 0h12v2H8v-2z" />
+                          </svg>
+                        </div>
+
+                        <div className="flex-1 max-w-2xl rounded-2xl bg-[#101122]/95 border border-purple-500/30 p-4 sm:p-5 shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
+                          {/* Quiz Header */}
+                          <div className="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                              <h3 className="text-sm font-extrabold text-white">
+                                {t.ustozAi.miniQuizLabel(msg.quizNumber)}
+                              </h3>
+                              <p className="text-[11px] text-slate-400 mt-0.5">
+                                {ui.multipleChoice}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                speakingMsgId === msg.id
+                                  ? stopSpeaking()
+                                  : speakText(qText, msg.id, true)
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-purple-500/20 text-xs text-purple-200 border border-white/10"
+                              title="Listen"
+                            >
+                              {speakingMsgId === msg.id ? '⏹' : '🔊'}
+                            </button>
+                          </div>
+
+                          {/* Question Prompt Box */}
+                          <div className="rounded-xl bg-[#181A30] border border-purple-400/20 px-4 py-3.5 text-xs sm:text-[14px] font-semibold text-white leading-relaxed mb-3.5">
+                            {qText}
+                          </div>
+
+                          {/* 2x2 Radio Option Grid */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {msg.questionObj.options.map((optVal, idx) => {
+                              const optText = getLocalizedText(optVal, language);
+                              const isThisSelected = msg.selectedIdx === idx;
+                              const isThisCorrect = idx === msg.questionObj.answer;
+
+                              let cardStyle =
+                                'bg-[#15172B] hover:bg-[#1D1F3A] border-purple-500/20 hover:border-purple-400/55 text-slate-200';
+                              let radioStyle = 'border-slate-500 text-transparent';
+
+                              if (isAnswered) {
+                                if (isThisCorrect) {
+                                  cardStyle =
+                                    'bg-emerald-500/15 border-emerald-400/70 text-emerald-100 shadow-[0_0_16px_rgba(16,185,129,0.25)]';
+                                  radioStyle = 'border-emerald-400 bg-emerald-400 text-slate-950';
+                                } else if (isThisSelected && !isThisCorrect) {
+                                  cardStyle =
+                                    'bg-rose-500/15 border-rose-500/70 text-rose-100';
+                                  radioStyle = 'border-rose-400 bg-rose-500 text-white';
+                                } else {
+                                  cardStyle =
+                                    'bg-[#121324]/70 border-white/5 text-slate-500 opacity-70';
+                                }
+                              }
+
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  disabled={isAnswered}
+                                  onClick={() => handleSelectMiniQuizOption(msg.id, idx)}
+                                  className={`text-left flex items-center gap-3 px-3.5 py-3 rounded-xl border text-xs sm:text-[13px] font-medium transition-all ${cardStyle}`}
+                                >
+                                  <span
+                                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center text-[10px] font-extrabold shrink-0 ${radioStyle}`}
+                                  >
+                                    {isAnswered && isThisCorrect
+                                      ? '✓'
+                                      : isAnswered && isThisSelected
+                                      ? '✕'
+                                      : ''}
+                                  </span>
+                                  <span className="leading-snug">{optText}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Bottom Purple Action Button matching "▷ Start Quiz" */}
+                          <div className="mt-4 flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => pushNewMiniQuiz(false)}
+                              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6366F1] hover:from-[#8B5CF6] hover:to-[#7C3AED] text-white text-xs sm:text-sm font-bold shadow-[0_0_22px_rgba(124,58,237,0.5)] transition-all hover:scale-[1.02]"
+                            >
+                              <span>▷</span>
+                              <span>{isAnswered ? ui.nextQuizBtn : ui.startQuizBtn}</span>
+                            </button>
+                            <span className="text-[11px] text-slate-500">{msg.time}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })}
+
+                {/* AI Typing Dots */}
+                {isTyping && (
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-[#15122B] border border-purple-400/40 flex items-center justify-center shrink-0">
+                      <NeonBrainIcon className="w-7 h-7" />
+                    </div>
+                    <div className="px-5 py-3.5 rounded-2xl rounded-tl-sm bg-[#131426] border border-purple-500/25 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" />
                       <span
-                        key={i}
-                        className="w-1 h-full rounded-full bg-white animate-voice-bar"
-                        style={{ animationDelay: `${delay}s` }}
+                        className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce"
+                        style={{ animationDelay: '0.15s' }}
                       />
-                    ))}
-                  </span>
-                ) : (
-                  <svg className="w-6 h-6 sm:w-7 sm:h-7 relative z-10" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
-                  </svg>
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce"
+                        style={{ animationDelay: '0.3s' }}
+                      />
+                    </div>
+                  </div>
                 )}
-              </button>
 
-              <span className="text-[11px] font-medium text-slate-400 mt-1.5 select-none">
-                {isListening
-                  ? t.ustozAi.listening
-                  : isSpeaking
-                  ? language === 'ru'
-                    ? `${t.ustozAi.name} говорит... (нажмите для стопа)`
-                    : language === 'en'
-                    ? `${t.ustozAi.name} is speaking... (tap to stop)`
-                    : `${t.ustozAi.name} gapirmoqda... (to‘xtatish uchun bosing)`
-                  : t.ustozAi.tapToTalk}
-              </span>
-
-              {/* Gray Keyboard Icon Button positioned to the right of the Mic Orb (exact screenshot placement) */}
-              <button
-                type="button"
-                onClick={() => setShowKeyboard((prev) => !prev)}
-                title={t.ustozAi.keyboardTitle}
-                aria-label={t.ustozAi.keyboardTitle}
-                className={`absolute right-8 sm:right-20 top-1/2 -translate-y-1/2 p-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-purple-400 ${
-                  showKeyboard
-                    ? 'text-[#7C3AED] bg-purple-50 dark:bg-purple-900/30'
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-                }`}
-              >
-                <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M20 5H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V7a2 2 0 00-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z" />
-                </svg>
-              </button>
+                <div ref={messagesEndRef} />
+              </div>
             </div>
-          </footer>
+
+            {/* =================================================================
+                BOTTOM GLOWING MESSAGE INPUT & VOICE MIC BAR
+               ================================================================= */}
+            <footer className="px-4 sm:px-6 pb-4 pt-2 shrink-0">
+              <div className="max-w-4xl mx-auto">
+                {voiceNotice && (
+                  <p className="text-[11px] text-amber-300 mb-1.5 pl-2">
+                    {voiceNotice}
+                  </p>
+                )}
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sendPrompt(inputValue);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#101122]/95 border border-purple-500/35 shadow-[0_0_26px_rgba(124,58,237,0.2)] focus-within:border-purple-400/75 transition-all"
+                >
+                  {/* Voice Microphone Button */}
+                  <button
+                    type="button"
+                    onClick={handleMicToggle}
+                    title={isListening ? t.ustozAi.listening : t.ustozAi.tapToTalk}
+                    aria-label={t.ustozAi.tapToTalk}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                      isListening
+                        ? 'bg-cyan-500 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.65)] animate-pulse'
+                        : isSpeaking
+                        ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40'
+                        : 'bg-white/[0.05] hover:bg-purple-500/20 text-purple-300 border border-white/10'
+                    }`}
+                  >
+                    {isSpeaking ? (
+                      <span className="flex items-center gap-0.5 h-4">
+                        {[0, 0.14, 0.28, 0.12].map((d, i) => (
+                          <span
+                            key={i}
+                            className="w-0.5 h-full rounded-full bg-emerald-300 animate-voice-bar"
+                            style={{ animationDelay: `${d}s` }}
+                          />
+                        ))}
+                      </span>
+                    ) : (
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" />
+                      </svg>
+                    )}
+                  </button>
+
+                  {/* Text Input */}
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    placeholder={
+                      isListening ? t.ustozAi.listening : ui.typePlaceholder
+                    }
+                    className="flex-1 bg-transparent px-2 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
+                  />
+
+                  {/* Send Button (Glowing Purple Up-Arrow matching reference) */}
+                  <button
+                    type="submit"
+                    disabled={!inputValue.trim() || isTyping}
+                    aria-label={t.ustozAi.send}
+                    className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6366F1] hover:from-[#8B5CF6] hover:to-[#7C3AED] disabled:opacity-40 text-white flex items-center justify-center shadow-[0_0_18px_rgba(124,58,237,0.5)] transition-all shrink-0"
+                  >
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.3">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v11m0-11l-4 4m4-4l4 4" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            </footer>
+          </div>
         </div>
       )}
     </>

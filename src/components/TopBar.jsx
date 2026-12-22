@@ -78,20 +78,20 @@ export default function TopBar({
   const notifLabels =
     language === 'ru'
       ? {
-          markAllRead: 'Прочитать все',
-          allCaughtUp: 'Все уведомления прочитаны!',
-          newBadge: 'Новое',
-          aiTitle: `${t.ustozAi.name} онлайн`,
-          aiDesc: 'Голосовой наставник и мини-тесты готовы к работе.',
-          reactTitle: 'Новые тесты: React JS и Tailwind',
-          reactDesc: 'Добавлено 20 новых вопросов по современному фронтенду.',
-          timerTitle: 'Таймер обновлён до 30 сек',
-          timerDesc: 'Теперь на каждый вопрос даётся 30 секунд.',
-          cloudTitle: 'Supabase подключён',
-          cloudDesc: 'Результаты синхронизируются с облачной базой.'
-        }
+        markAllRead: 'Прочитать все',
+        allCaughtUp: 'Все уведомления прочитаны!',
+        newBadge: 'Новое',
+        aiTitle: `${t.ustozAi.name} онлайн`,
+        aiDesc: 'Голосовой наставник и мини-тесты готовы к работе.',
+        reactTitle: 'Новые тесты: React JS и Tailwind',
+        reactDesc: 'Добавлено 20 новых вопросов по современному фронтенду.',
+        timerTitle: 'Таймер обновлён до 30 сек',
+        timerDesc: 'Теперь на каждый вопрос даётся 30 секунд.',
+        cloudTitle: 'Supabase подключён',
+        cloudDesc: 'Результаты синхронизируются с облачной базой.'
+      }
       : language === 'en'
-      ? {
+        ? {
           markAllRead: 'Mark all read',
           allCaughtUp: 'You are all caught up!',
           newBadge: 'New',
@@ -104,7 +104,7 @@ export default function TopBar({
           cloudTitle: 'Supabase Cloud Connected',
           cloudDesc: 'Your scores sync automatically to the leaderboard.'
         }
-      : {
+        : {
           markAllRead: 'Barchasini o‘qish',
           allCaughtUp: 'Barcha xabarlar o‘qilgan!',
           newBadge: 'Yangi',
@@ -202,19 +202,19 @@ export default function TopBar({
   const trimmedQ = searchQuery.trim().toLowerCase();
   const matchingCategories = trimmedQ
     ? Object.keys(quizData)
-        .map((key) => getCategoryInfo(key, language))
-        .filter(
-          (info) =>
-            info.title.toLowerCase().includes(trimmedQ) ||
-            info.subtitle.toLowerCase().includes(trimmedQ) ||
-            info.description.toLowerCase().includes(trimmedQ)
-        )
+      .map((key) => getCategoryInfo(key, language))
+      .filter(
+        (info) =>
+          info.title.toLowerCase().includes(trimmedQ) ||
+          info.subtitle.toLowerCase().includes(trimmedQ) ||
+          info.description.toLowerCase().includes(trimmedQ)
+      )
     : [];
 
   const displayName = username?.trim() || ed.roleLabel;
 
   return (
-    <header className="bg-white/95 dark:bg-slate-800/95 backdrop-blur border-b border-slate-200/75 dark:border-slate-700/80 sticky top-0 z-20 px-4 sm:px-7 py-3 transition-colors">
+    <header className="bg-white/95 dark:bg-[#090C13]/95 backdrop-blur border-b border-slate-200/75 dark:border-white/10 sticky top-0 z-20 px-4 sm:px-7 py-3 transition-colors">
       <div className="flex items-center justify-between gap-3">
         {/* Left: Hamburger (mobile) + Wide Search Bar */}
         <div className="flex items-center gap-3 flex-1 max-w-lg">
@@ -231,7 +231,7 @@ export default function TopBar({
 
           {/* Search Box with ⌘K badge */}
           <div className="relative flex-1">
-            <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#F5F7FB] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 focus-within:border-[#1967E5] focus-within:bg-white dark:focus-within:bg-slate-900 transition-all">
+            <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#F5F7FB] dark:bg-[#121621] border border-slate-200/80 dark:border-white/10 focus-within:border-[#1967E5] dark:focus-within:border-amber-400/60 focus-within:bg-white dark:focus-within:bg-[#161B28] transition-all">
               <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
               </svg>
@@ -285,7 +285,7 @@ export default function TopBar({
         {/* Right Utility Icons + Language Pills + Profile */}
         <div className="flex items-center gap-2 sm:gap-3">
           {/* Language Pill Switcher */}
-          <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F3F6FB] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">
+          <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F3F6FB] dark:bg-[#141824] border border-slate-200/80 dark:border-white/10">
             {LANGUAGES.map((item) => {
               const active = language === item.code;
               return (
@@ -294,17 +294,46 @@ export default function TopBar({
                   type="button"
                   onClick={() => onChangeLanguage(item.code)}
                   title={item.name}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                    active
-                      ? 'bg-[#1967E5] text-white shadow-sm'
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${active
+                      ? 'bg-[#1967E5] dark:bg-gradient-to-r dark:from-amber-400 dark:to-amber-500 text-white dark:text-slate-950 shadow-sm'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   {item.short}
                 </button>
               );
             })}
           </div>
+
+          {/* Sun / Moon Pill Switch (matching screenshot top-right toggle) */}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            title={darkMode ? t.nav.switchToLight : t.nav.switchToDark}
+            aria-label={darkMode ? t.nav.switchToLight : t.nav.switchToDark}
+            className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#151824] border border-slate-200 dark:border-amber-500/35 transition-colors"
+          >
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${!darkMode
+                  ? 'bg-amber-400 text-slate-950 shadow-sm'
+                  : 'text-slate-500'
+                }`}
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+            </span>
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${darkMode
+                  ? 'bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/60 shadow-[0_0_10px_rgba(251,191,36,0.35)]'
+                  : 'text-slate-400'
+                }`}
+            >
+              <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+              </svg>
+            </span>
+          </button>
 
           {/* Interactive Notification Bell + Dropdown Panel */}
           <div ref={notifRef} className="relative">
@@ -316,11 +345,10 @@ export default function TopBar({
               }}
               aria-label={t.nav.notificationsTitle}
               aria-expanded={showNotif}
-              className={`relative p-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#1967E5]/50 ${
-                showNotif
+              className={`relative p-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#1967E5]/50 ${showNotif
                   ? 'bg-[#EEF5FF] dark:bg-slate-700 text-[#1967E5] dark:text-sky-400'
                   : 'text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
-              }`}
+                }`}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
@@ -367,9 +395,8 @@ export default function TopBar({
                         key={item.id}
                         type="button"
                         onClick={() => handleNotificationClick(item)}
-                        className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 ${
-                          isUnread ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
-                        }`}
+                        className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 ${isUnread ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
+                          }`}
                       >
                         <span
                           className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm shrink-0 ${item.iconBg}`}
@@ -414,30 +441,11 @@ export default function TopBar({
             onClick={onOpenUstozAi}
             title={t.ustozAi.name}
             aria-label={t.ustozAi.name}
-            className="hidden sm:inline-flex p-2 rounded-xl text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="hidden sm:inline-flex p-2 rounded-xl text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
               <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
-          </button>
-
-          {/* Dark / Light Mode Toggle */}
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            title={darkMode ? t.nav.switchToLight : t.nav.switchToDark}
-            aria-label={darkMode ? t.nav.switchToLight : t.nav.switchToDark}
-            className="p-2 rounded-xl text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-          >
-            {darkMode ? (
-              <svg className="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-              </svg>
-            )}
           </button>
 
           {/* Profile Block + Logout Dropdown */}

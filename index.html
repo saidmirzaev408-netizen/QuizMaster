@@ -14,18 +14,20 @@
       rel="stylesheet"
     />
 
-    <!-- Prevent dark mode flash before React mounts -->
+    <!-- Prevent dark mode flash before React mounts (defaults to Obsidian Dark theme) -->
     <script>
       (function () {
         try {
-          if (localStorage.getItem('quizmaster_theme') === 'dark') {
+          if (localStorage.getItem('quizmaster_theme') !== 'light') {
             document.documentElement.classList.add('dark');
           }
-        } catch (e) {}
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
       })();
     </script>
   </head>
-  <body class="bg-[#F3F4F6] dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-300">
+  <body class="bg-[#F6F8FC] dark:bg-[#07090F] text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-300">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

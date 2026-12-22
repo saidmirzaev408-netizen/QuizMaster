@@ -1,35 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
   <defs>
-    <linearGradient id="qm-favicon-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7B3FF2" />
-      <stop offset="52%" stop-color="#4485EC" />
-      <stop offset="100%" stop-color="#0FC5E8" />
+    <radialGradient id="qm-neon-bg" cx="35%" cy="25%" r="85%">
+      <stop offset="0%" stop-color="#3B1578" />
+      <stop offset="52%" stop-color="#170936" />
+      <stop offset="100%" stop-color="#090417" />
+    </radialGradient>
+    <linearGradient id="qm-rim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C084FC" />
+      <stop offset="50%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#6D28D9" />
+    </linearGradient>
+    <linearGradient id="qm-gold-grad" x1="20%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="45%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+    <linearGradient id="qm-swoosh-grad" x1="0%" y1="80%" x2="100%" y2="20%">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="55%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#FEF08A" />
     </linearGradient>
   </defs>
 
-  <!-- Rounded Squircle Background -->
-  <rect x="4" y="4" width="152" height="152" rx="38" fill="url(#qm-favicon-bg)" />
-
-  <!-- Golden Crown + 3 Pearls -->
-  <path
-    d="M39 56 L52 34 L80 50 L108 34 L121 56 Z"
-    fill="#FCE068"
-    stroke="#FCE068"
-    stroke-width="3"
-    stroke-linejoin="round"
-  />
-  <circle cx="52" cy="33" r="6.5" fill="#FCE068" />
-  <circle cx="80" cy="22" r="6.5" fill="#FCE068" />
-  <circle cx="108" cy="33" r="6.5" fill="#FCE068" />
-
-  <!-- Bold White Rounded Question Mark -->
-  <path
-    d="M58 83 C58 64, 103 64, 103 84 C103 97, 80 98, 80 112"
-    stroke="#FFFFFF"
-    stroke-width="15.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <circle cx="80" cy="135" r="9" fill="#FFFFFF" />
+  <rect x="6" y="6" width="148" height="148" rx="36" fill="url(#qm-neon-bg)" stroke="url(#qm-rim-grad)" stroke-width="5.5" />
+  <path d="M110 66 C134 66, 140 80, 125 95" stroke="url(#qm-swoosh-grad)" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+  <path d="M59 83 C59 61, 104 61, 104 82 C104 96, 81 98, 81 113" stroke="#FFFFFF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="81" cy="134" r="9.5" fill="#FFFFFF" />
+  <path d="M126 94 C104 116, 48 134, 34 128 C25 124, 36 111, 56 104" stroke="url(#qm-swoosh-grad)" stroke-width="7.5" stroke-linecap="round" />
+  <path d="M56 54 C66 47, 94 47, 104 54 L100 66 C88 60, 72 60, 60 66 Z" fill="url(#qm-gold-grad)" stroke="#B45309" stroke-width="1.5" stroke-linejoin="round" />
+  <path d="M80 23 L125 43 L80 57 L35 43 Z" fill="url(#qm-gold-grad)" stroke="#FEF3C7" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M39 45 L39 67" stroke="#FBBF24" stroke-width="3.2" stroke-linecap="round" />
+  <circle cx="39" cy="68" r="3.5" fill="#FDE047" />
+  <path d="M35 71 L43 71 L45 84 L33 84 Z" fill="url(#qm-gold-grad)" />
+  <path d="M35 96 L38 103 L45 106 L38 109 L35 116 L32 109 L25 106 L32 103 Z" fill="#FDE047" />
+  <path d="M121 117 L123.5 122.5 L129 125 L123.5 127.5 L121 133 L118.5 127.5 L113 125 L118.5 122.5 Z" fill="#FBBF24" />
 </svg>
-

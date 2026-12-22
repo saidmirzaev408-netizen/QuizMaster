@@ -10,6 +10,7 @@ import Leaderboard from './components/Leaderboard';
 import HelpModal from './components/HelpModal';
 import UstozAI from './components/UstozAI';
 import AuthPage from './components/AuthPage';
+import LearnIT from './components/LearnIT';
 import {
   quizData,
   POINTS_PER_CORRECT,
@@ -36,12 +37,13 @@ export default function App() {
     }
   });
 
-  // Theme state ('light' or 'dark')
+  // Theme state ('dark' Obsidian-Gold by default unless user chose 'light')
   const [darkMode, setDarkMode] = useState(() => {
     try {
-      return localStorage.getItem(STORAGE_KEYS.THEME) === 'dark';
+      const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+      return saved ? saved === 'dark' : true;
     } catch (e) {
-      return false;
+      return true;
     }
   });
 
@@ -90,7 +92,7 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState(() => {
     try {
       const savedPage = localStorage.getItem(STORAGE_KEYS.ACTIVE_PAGE);
-      if (['home', 'categories', 'leaderboard', 'result'].includes(savedPage)) {
+      if (['home', 'learn', 'categories', 'leaderboard', 'result'].includes(savedPage)) {
         return savedPage;
       }
       return 'home';
@@ -141,7 +143,7 @@ export default function App() {
   // Persist current top-level page
   useEffect(() => {
     try {
-      if (['home', 'categories', 'result', 'leaderboard'].includes(currentPage)) {
+      if (['home', 'learn', 'categories', 'result', 'leaderboard'].includes(currentPage)) {
         localStorage.setItem(STORAGE_KEYS.ACTIVE_PAGE, currentPage);
       }
     } catch (e) {}
@@ -376,6 +378,16 @@ export default function App() {
     });
   }
 
+  // Open Ustoz AI and ask it to explain a specific IT lesson topic out loud
+  function handleAskUstozTopic(topicKey, topicTitle) {
+    setUstozOpen(true);
+    setUstozTrigger({
+      id: Date.now(),
+      intent: null,
+      label: `${topicTitle} (${topicKey})`
+    });
+  }
+
   // Handle Login / Register completion
   function handleAuthSuccess(userObj, persist = true) {
     setAuthUser(userObj);
@@ -413,7 +425,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#F6F8FC] dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+    <div className="min-h-screen flex bg-[#F6F8FC] dark:bg-[#07090F] text-slate-800 dark:text-slate-100 transition-colors duration-300">
       {/* Left Fixed EduNova-Style Navigation Sidebar */}
       <Sidebar
         currentPage={currentPage}
@@ -457,9 +469,19 @@ export default function App() {
               username={username}
               onSelectCategory={handleSelectCategory}
               onBrowseCategories={() => navigateTo('categories')}
+              onOpenLearnIT={() => navigateTo('learn')}
               onViewLeaderboard={() => navigateTo('leaderboard')}
               onViewReports={() => navigateTo('result')}
               onOpenUstozAi={() => setUstozOpen(true)}
+            />
+          )}
+
+          {currentPage === 'learn' && (
+            <LearnIT
+              language={language}
+              t={t}
+              onStartTopicQuiz={handleSelectCategory}
+              onAskUstozTopic={handleAskUstozTopic}
             />
           )}
 
