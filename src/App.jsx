@@ -114,6 +114,7 @@ export default function App() {
 
   // Active quiz session state
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedLearnCourse, setSelectedLearnCourse] = useState(null);
   const [activeQuestions, setActiveQuestions] = useState([]);
 
   // Current translation dictionary
@@ -468,8 +469,15 @@ export default function App() {
               t={t}
               username={username}
               onSelectCategory={handleSelectCategory}
+              onLearnCategory={(catKey) => {
+                setSelectedLearnCourse(catKey);
+                navigateTo('learn');
+              }}
               onBrowseCategories={() => navigateTo('categories')}
-              onOpenLearnIT={() => navigateTo('learn')}
+              onOpenLearnIT={() => {
+                setSelectedLearnCourse(null);
+                navigateTo('learn');
+              }}
               onViewLeaderboard={() => navigateTo('leaderboard')}
               onViewReports={() => navigateTo('result')}
               onOpenUstozAi={() => setUstozOpen(true)}
@@ -478,6 +486,7 @@ export default function App() {
 
           {currentPage === 'learn' && (
             <LearnIT
+              initialCourseId={selectedLearnCourse}
               language={language}
               t={t}
               onStartTopicQuiz={handleSelectCategory}

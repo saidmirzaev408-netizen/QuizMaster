@@ -15,6 +15,7 @@ export default function Home({
   language,
   t,
   onSelectCategory,
+  onLearnCategory,
   onBrowseCategories,
   onOpenLearnIT,
   onViewLeaderboard,
@@ -67,12 +68,13 @@ export default function Home({
       {/* Row 2: "Choose a Quiz Category" + Golden Trophy with Laurel Wreath */}
       <GoldenTrophyHeader language={language} t={t} />
 
-      {/* Row 3: 6 Color-Coded Glowing Category Cards */}
+      {/* Row 3: 6 Color-Coded Glowing Category Cards (Learn-First, Optional Quiz) */}
       <NeonCategoryGrid
         leaderboard={leaderboard}
         language={language}
         t={t}
         onSelectCategory={onSelectCategory}
+        onLearnCategory={onLearnCategory}
       />
 
       {/* Row 4: Sleek Obsidian-Gold Quick Access Cards (Learn IT + Voice AI Teacher) */}

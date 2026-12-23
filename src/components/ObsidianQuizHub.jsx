@@ -438,8 +438,18 @@ export function GoldenTrophyHeader({ language, t }) {
 /**
  * 6 Color-Coded Glowing Neon Category Cards Grid matching the reference image
  */
-export function NeonCategoryGrid({ leaderboard, language, t, onSelectCategory }) {
+export function NeonCategoryGrid({
+  leaderboard,
+  language,
+  t,
+  onSelectCategory,
+  onLearnCategory
+}) {
   const categoryKeys = Object.keys(quizData);
+  const learnBtnLabel =
+    language === 'ru' ? 'Учить урок →' : language === 'en' ? 'Learn Lesson →' : 'O‘rganish →';
+  const quizBtnLabel =
+    language === 'ru' ? 'Тест' : language === 'en' ? 'Quiz' : 'Test';
 
   function getCategoryBest(catKey) {
     const matches = leaderboard.filter((entry) => entry.category === catKey);
@@ -523,20 +533,43 @@ export function NeonCategoryGrid({ leaderboard, language, t, onSelectCategory })
               </div>
             </div>
 
-            {/* Bottom Row: Timer Info + Glowing Start Quiz Button */}
+            {/* Bottom Row: Learn-First Primary Button + Optional Quiz Button */}
             <div className="relative z-10 mt-5 pt-4 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-2">
-              <span className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
-                ⏱ {SECONDS_PER_QUESTION}
-                {t.categories.perQuestion}
-              </span>
-              <button
-                type="button"
-                onClick={() => onSelectCategory(catKey)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-[13px] font-extrabold transition-all hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap ${theme.btn}`}
-              >
-                <span>{t.categories.startQuiz}</span>
-                <span>→</span>
-              </button>
+              {onLearnCategory ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(catKey)}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/15 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all whitespace-nowrap"
+                  >
+                    <span>⚡</span>
+                    <span>{quizBtnLabel}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onLearnCategory(catKey)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-[13px] font-extrabold transition-all hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap ${theme.btn}`}
+                  >
+                    <span>📖</span>
+                    <span>{learnBtnLabel}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
+                    ⏱ {SECONDS_PER_QUESTION}
+                    {t.categories.perQuestion}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(catKey)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-[13px] font-extrabold transition-all hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap ${theme.btn}`}
+                  >
+                    <span>{t.categories.startQuiz}</span>
+                    <span>→</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         );

@@ -1,7 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { itCourses, LESSONS_STORAGE_KEY } from '../data/lessonsData';
 import CategoryIcon from './CategoryIcon';
 import { readStorage, writeStorage, getLocalizedText } from '../utils/helpers';
+
+function cleanLessonForSpeech(raw = '') {
+  return String(raw)
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 /**
  * Simple inline text formatter supporting **bold**, *italic*, and `code` inside lesson paragraphs
@@ -45,16 +54,83 @@ function LessonText({ text }) {
  * LearnIT Component — Full "IT from Zero (0 → Pro)" Interactive Course Hub
  */
 export default function LearnIT({
+  initialCourseId = null,
   language,
   t,
   onStartTopicQuiz,
   onAskUstozTopic
 }) {
-  const [selectedCourseId, setSelectedCourseId] = useState(itCourses[0].id);
+  const [selectedCourseId, setSelectedCourseId] = useState(
+    initialCourseId || itCourses[0].id
+  );
   const [completedLessons, setCompletedLessons] = useState(() =>
     readStorage(LESSONS_STORAGE_KEY, [])
   );
   const [copiedId, setCopiedId] = useState(null);
+  const [speakingLessonId, setSpeakingLessonId] = useState(null);
+
+  // Sync active course when navigated from a specific Dashboard subject card
+  useEffect(() => {
+    if (initialCourseId && itCourses.some((c) => c.id === initialCourseId)) {
+      setSelectedCourseId(initialCourseId);
+    }
+  }, [initialCourseId]);
+
+  // Stop voice narration if leaving LearnIT or switching language
+  useEffect(() => {
+    return () => {
+      try {
+        window.speechSynthesis?.cancel();
+      } catch (e) {}
+    };
+  }, []);
+
+  function stopLessonVoice() {
+    try {
+      window.speechSynthesis?.cancel();
+    } catch (e) {}
+    setSpeakingLessonId(null);
+  }
+
+  function handleSpeakLesson(lesson) {
+    if (speakingLessonId === lesson.id) {
+      stopLessonVoice();
+      return;
+    }
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+
+    const spokenText = [
+      getLocalizedText(lesson.title, language),
+      getLocalizedText(lesson.content, language),
+      getLocalizedText(lesson.tip, language)
+    ]
+      .map(cleanLessonForSpeech)
+      .join('. ');
+
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(spokenText);
+      const voices = window.speechSynthesis.getVoices();
+      const prefix = language === 'ru' ? 'ru' : language === 'en' ? 'en' : 'uz';
+      const chosen =
+        voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ||
+        (language === 'uz'
+          ? voices.find((v) => v.lang.toLowerCase().startsWith('tr'))
+          : null) ||
+        voices[0];
+      if (chosen) {
+        utterance.voice = chosen;
+        utterance.lang = chosen.lang;
+      }
+      utterance.rate = 0.96;
+      utterance.onstart = () => setSpeakingLessonId(lesson.id);
+      utterance.onend = () => setSpeakingLessonId(null);
+      utterance.onerror = () => setSpeakingLessonId(null);
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      setSpeakingLessonId(null);
+    }
+  }
 
   const ui =
     language === 'ru'
@@ -73,6 +149,8 @@ export default function LearnIT({
           tipLabel: 'Важно запомнить:',
           markDone: 'Отметить пройденным',
           doneLabel: 'Урок пройден ✓',
+          listenTeacher: 'Слушать учителя',
+          stopTeacher: 'Остановить голос',
           lessonNum: (n) => `Урок ${n}`
         }
       : language === 'en'
@@ -84,30 +162,34 @@ export default function LearnIT({
           progressLabel: 'Overall Learning Progress',
           lessonsWord: 'lessons completed',
           roadmapTitle: '6-Step IT Roadmap',
-          takeQuiz: 'Take Topic Quiz',
+          takeQuiz: 'Optional Topic Quiz',
           askAi: `Ask ${t.ustozAi.name}`,
           copyCode: 'Copy',
           copied: 'Copied ✓',
           tipLabel: 'Key takeaway:',
           markDone: 'Mark Lesson Complete',
           doneLabel: 'Completed ✓',
+          listenTeacher: 'Listen to Teacher',
+          stopTeacher: 'Stop Voice',
           lessonNum: (n) => `Lesson ${n}`
         }
       : {
-          badge: 'Noldan Pro darajagacha o‘quv dasturi',
-          heroTitle: 'IT ni noldan o‘rganing (0 → Pro)',
+          badge: 'Noldan Pro darajagacha ustoz darslari',
+          heroTitle: 'IT ni ustoz bilan noldan o‘rganing (0 → Pro)',
           heroDesc:
-            'Bosqichma-bosqich oddiy tushuntirishlar, tayyor kod namunalari, har bir mavzu bo‘yicha testlar va ovozli Ustoz AI yordami.',
+            'Bosqichma-bosqich oddiy tushuntirishlar, ovozli ustoz ma’ruzasi va tayyor kod namunalari. Test ishlash esa faqat siz tayyor bo‘lganingizda!',
           progressLabel: 'Umumiy o‘zlashtirish jarayoni',
           lessonsWord: 'ta dars yakunlandi',
           roadmapTitle: 'IT ga kirish — 6 bosqich',
-          takeQuiz: 'Shu mavzudan test ishlash',
+          takeQuiz: 'Ixtiyoriy test',
           askAi: `${t.ustozAi.name} dan so‘rash`,
           copyCode: 'Nusxalash',
           copied: 'Nusxalandi ✓',
-          tipLabel: 'Eslab qoling:',
-          markDone: 'Darsni tugatdim',
-          doneLabel: 'Yakunlangan ✓',
+          tipLabel: 'Ustoz eslatmasi:',
+          markDone: 'Darsni tushundim',
+          doneLabel: 'O‘zlashtirildi ✓',
+          listenTeacher: 'Ustoz ovozda tushuntirsin',
+          stopTeacher: 'Ovozni to‘xtatish',
           lessonNum: (n) => `${n}-dars`
         };
 
@@ -254,24 +336,24 @@ export default function LearnIT({
               <div className="flex flex-wrap sm:flex-col gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => onStartTopicQuiz(activeCourse.id)}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1967E5] hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors"
-                >
-                  <span>▶</span>
-                  <span>{ui.takeQuiz}</span>
-                </button>
-                <button
-                  type="button"
                   onClick={() =>
                     onAskUstozTopic(
                       activeCourse.id,
                       getLocalizedText(activeCourse.title, language)
                     )
                   }
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/30 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-200 border border-purple-200 dark:border-purple-700/60 text-xs font-bold transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6366F1] hover:from-[#8B5CF6] hover:to-[#7C3AED] text-white text-xs font-bold shadow-[0_0_16px_rgba(124,58,237,0.35)] transition-all"
                 >
                   <span>🎙</span>
                   <span>{ui.askAi}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStartTopicQuiz(activeCourse.id)}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-amber-100 dark:bg-white/[0.06] dark:hover:bg-amber-500/20 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-amber-500/30 text-xs font-bold transition-colors"
+                >
+                  <span>⚡</span>
+                  <span>{ui.takeQuiz}</span>
                 </button>
               </div>
             </div>
@@ -299,17 +381,36 @@ export default function LearnIT({
                     </h3>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleLessonDone(lesson.id)}
-                    className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
-                      isDone
-                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
-                        : 'bg-slate-100 hover:bg-[#EEF5FF] text-slate-600 hover:text-[#1967E5] dark:bg-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    {isDone ? ui.doneLabel : ui.markDone}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleSpeakLesson(lesson)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                        speakingLessonId === lesson.id
+                          ? 'bg-purple-600 text-white shadow-[0_0_14px_rgba(147,51,234,0.5)]'
+                          : 'bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30'
+                      }`}
+                    >
+                      <span>{speakingLessonId === lesson.id ? '⏹' : '🔊'}</span>
+                      <span>
+                        {speakingLessonId === lesson.id
+                          ? ui.stopTeacher
+                          : ui.listenTeacher}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleLessonDone(lesson.id)}
+                      className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                        isDone
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+                          : 'bg-slate-100 hover:bg-[#EEF5FF] text-slate-600 hover:text-[#1967E5] dark:bg-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {isDone ? ui.doneLabel : ui.markDone}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Clear Beginner Explanation */}

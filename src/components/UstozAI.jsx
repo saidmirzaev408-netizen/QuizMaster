@@ -235,116 +235,134 @@ export default function UstozAI({
 
   const ui = {
     uz: {
-      subtitle: 'Shaxsiy o‘quv yordamchingiz',
+      subtitle: 'Shaxsiy IT ustozingiz',
       navChat: 'Suhbat',
-      navQuizzes: 'Testlar',
+      navLessons: 'Darslar',
       navPlan: 'O‘quv rejasi',
       navProgress: 'Natijalarim',
       navSettings: 'Sozlamalar',
-      quickActions: 'Tezkor amallar:',
-      newQuiz: 'Yangi Test',
+      quickActions: 'Tezkor darslar:',
+      teachLesson: 'Dars o‘rganish',
       studyPlan: 'O‘quv rejasi',
       myProgress: 'Natijalarim',
+      optionalQuiz: '1 ta mashq',
       multipleChoice: '10 ball • 4 ta variant',
-      nextQuizBtn: 'Keyingi Test',
-      startQuizBtn: 'Yangi Test',
+      nextQuizBtn: 'Yana 1 ta mashq',
+      startQuizBtn: 'Yangi mashq',
       proTitle: 'Ovozli Ustoz AI',
-      proDesc: 'Savollarni ovozli tushuntiradi va suhbatlashadi!',
+      proDesc: 'Har bir mavzuni ustozdek ovozda tushuntirib beradi!',
       proBtnOn: 'Ovoz: YOQILGAN',
       proBtnOff: 'Ovoz: O‘CHIQ',
       role: 'O‘quvchi',
       backLabel: 'QuizMasterga qaytish',
-      typePlaceholder: 'Xabaringizni yozing yoki mikrofonga bosing...'
+      typePlaceholder: 'Ustozdan istalgan mavzuni so‘rang (masalan: HTML nima?)...',
+      welcomeTeacher:
+        'Assalomu alaykum! 👋 Men sizning shaxsiy **IT ustozingizman**.\nSizni testlar bilan qiynamayman — avval har bir mavzuni oddiy tilda, hayotiy misollar va kodlar bilan **noldan tushuntirib beraman**. Qaysi mavzudan darsni boshlaymiz?',
+      pickTopicTitle: 'Qaysi mavzuni o‘rgatib beray?',
+      pickTopicSub: 'Mavzuni tanlang — men sizga oddiy va tushunarli dars o‘tib beraman',
+      teachAnother: '📚 Boshqa mavzuni o‘rganish',
+      practiceOne: '⚡ Shu mavzudan 1 ta mashq'
     },
     ru: {
-      subtitle: 'Ваш личный помощник',
+      subtitle: 'Ваш личный IT-учитель',
       navChat: 'Чат',
-      navQuizzes: 'Тесты',
+      navLessons: 'Уроки',
       navPlan: 'План учёбы',
       navProgress: 'Прогресс',
       navSettings: 'Настройки',
-      quickActions: 'Быстрые действия:',
-      newQuiz: 'Новый тест',
+      quickActions: 'Быстрые уроки:',
+      teachLesson: 'Начать урок',
       studyPlan: 'План учёбы',
       myProgress: 'Мой прогресс',
+      optionalQuiz: '1 задание',
       multipleChoice: '10 баллов • Выбор ответа',
-      nextQuizBtn: 'Следующий тест',
-      startQuizBtn: 'Начать тест',
-      proTitle: 'Голосовой ИИ',
-      proDesc: 'Объясняет темы голосом и помогает с тестами!',
+      nextQuizBtn: 'Ещё 1 задание',
+      startQuizBtn: 'Новое задание',
+      proTitle: 'Голосовой ИИ Учитель',
+      proDesc: 'Объясняет каждую тему голосом как настоящий учитель!',
       proBtnOn: 'Голос: ВКЛ',
       proBtnOff: 'Голос: ВЫКЛ',
       role: 'Ученик',
       backLabel: 'Назад в QuizMaster',
-      typePlaceholder: 'Напишите сообщение или нажмите микрофон...'
+      typePlaceholder: 'Спросите учителя любую тему (например: Что такое HTML?)...',
+      welcomeTeacher:
+        'Здравствуйте! 👋 Я ваш личный **IT-учитель**.\nЯ не буду заваливать вас тестами — сначала спокойно объясню любую тему простыми словами с примерами кода. С какой темы начнём урок?',
+      pickTopicTitle: 'Какую тему объяснить сегодня?',
+      pickTopicSub: 'Выберите тему — я проведу понятный пошаговый урок',
+      teachAnother: '📚 Изучить другую тему',
+      practiceOne: '⚡ 1 проверочный вопрос'
     },
     en: {
-      subtitle: 'Your Personal Learning Assistant',
+      subtitle: 'Your Personal IT Teacher',
       navChat: 'Chat',
-      navQuizzes: 'Quizzes',
+      navLessons: 'Lessons',
       navPlan: 'Study Plan',
       navProgress: 'Progress',
       navSettings: 'Settings',
-      quickActions: 'Quick Actions:',
-      newQuiz: 'New Quiz',
+      quickActions: 'Quick Lessons:',
+      teachLesson: 'Start Lesson',
       studyPlan: 'Study Plan',
       myProgress: 'My Progress',
+      optionalQuiz: '1 Practice',
       multipleChoice: '10 points • Multiple Choice',
-      nextQuizBtn: 'Next Quiz',
-      startQuizBtn: 'Start Quiz',
-      proTitle: 'Voice AI Mode',
-      proDesc: 'Interactive voice explanations and personalized learning!',
+      nextQuizBtn: 'Another Practice',
+      startQuizBtn: 'Practice Question',
+      proTitle: 'Voice AI Teacher',
+      proDesc: 'Explains every IT topic out loud like a real mentor!',
       proBtnOn: 'Voice: ON',
       proBtnOff: 'Voice: OFF',
       role: 'Student',
       backLabel: 'Back to QuizMaster',
-      typePlaceholder: 'Type your message...'
+      typePlaceholder: 'Ask your teacher any topic (e.g. Explain React useState)...',
+      welcomeTeacher:
+        'Hello! 👋 I am your personal **IT Teacher**.\nInstead of throwing endless tests at you, I will teach you step by step with clear explanations and real code examples. Which topic would you like to learn first?',
+      pickTopicTitle: 'Which topic should I teach you?',
+      pickTopicSub: 'Pick any topic below and I will walk you through it like a real mentor',
+      teachAnother: '📚 Learn another topic',
+      practiceOne: '⚡ Try 1 practice question'
     }
   }[language] || {
-    subtitle: 'Your Personal Learning Assistant',
+    subtitle: 'Your Personal IT Teacher',
     navChat: 'Chat',
-    navQuizzes: 'Quizzes',
+    navLessons: 'Lessons',
     navPlan: 'Study Plan',
     navProgress: 'Progress',
     navSettings: 'Settings',
-    quickActions: 'Quick Actions:',
-    newQuiz: 'New Quiz',
+    quickActions: 'Quick Lessons:',
+    teachLesson: 'Start Lesson',
     studyPlan: 'Study Plan',
     myProgress: 'My Progress',
+    optionalQuiz: '1 Practice',
     multipleChoice: '10 points • Multiple Choice',
-    nextQuizBtn: 'Next Quiz',
-    startQuizBtn: 'Start Quiz',
-    proTitle: 'Voice AI Mode',
-    proDesc: 'Interactive voice explanations and personalized learning!',
+    nextQuizBtn: 'Another Practice',
+    startQuizBtn: 'Practice Question',
+    proTitle: 'Voice AI Teacher',
+    proDesc: 'Explains every IT topic out loud like a real mentor!',
     proBtnOn: 'Voice: ON',
     proBtnOff: 'Voice: OFF',
     role: 'Student',
     backLabel: 'Back to QuizMaster',
-    typePlaceholder: 'Type your message...'
+    typePlaceholder: 'Ask your teacher any topic (e.g. Explain React useState)...',
+    welcomeTeacher:
+      'Hello! 👋 I am your personal **IT Teacher**.\nInstead of throwing endless tests at you, I will teach you step by step with clear explanations and real code examples. Which topic would you like to learn first?',
+    pickTopicTitle: 'Which topic should I teach you?',
+    pickTopicSub: 'Pick any topic below and I will walk you through it like a real mentor',
+    teachAnother: '📚 Learn another topic',
+    practiceOne: '⚡ Try 1 practice question'
   };
 
   function buildInitialConversation(langCode) {
     const stamp = getTimeStamp(langCode);
-    const firstQ = pickRandomMiniQuestion();
     return [
       {
-        id: 'intro-user',
-        type: 'user',
-        textKey: 'intro2',
-        time: stamp
-      },
-      {
-        id: 'intro-ai',
+        id: 'intro-teacher',
         type: 'ai',
-        textKey: 'yesStartReply',
+        isWelcomeTeacher: true,
         time: stamp
       },
       {
-        id: 'mini-quiz-1',
-        type: 'mini_quiz',
-        quizNumber: 1,
-        questionObj: firstQ,
-        selectedIdx: null,
+        id: 'topic-picker-1',
+        type: 'lesson_picker',
         time: stamp
       }
     ];
@@ -660,9 +678,24 @@ export default function UstozAI({
     setShowSettings(false);
   }
 
+  function pushLessonPicker() {
+    setActiveNav('lessons');
+    const stamp = getTimeStamp(language);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `picker-${Date.now()}`,
+        type: 'lesson_picker',
+        time: stamp
+      }
+    ]);
+  }
+
   function handleQuickAction(actionId) {
     setActiveNav(actionId);
-    if (actionId === 'quizzes') {
+    if (actionId === 'lessons') {
+      pushLessonPicker();
+    } else if (actionId === 'quizzes') {
       pushNewMiniQuiz(true);
     } else if (actionId === 'plan') {
       sendPrompt(ui.studyPlan, 'study_plan');
@@ -689,11 +722,11 @@ export default function UstozAI({
       )
     },
     {
-      id: 'quizzes',
-      label: ui.navQuizzes,
+      id: 'lessons',
+      label: ui.navLessons,
       icon: (
-        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M5 3h14a1 1 0 011 1v3a5 5 0 01-4.001 4.9A5.002 5.002 0 0113 15.9V19h4v2H7v-2h4v-3.1a5.002 5.002 0 01-2.999-3.999A5 5 0 014 7V4a1 1 0 011-1z" />
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
         </svg>
       )
     },
@@ -924,11 +957,11 @@ export default function UstozAI({
 
                     <button
                       type="button"
-                      onClick={() => pushNewMiniQuiz(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-purple-500/20 border border-white/10 hover:border-purple-400/40 text-xs font-semibold text-slate-100 transition-all whitespace-nowrap"
+                      onClick={() => pushLessonPicker()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-xs font-bold text-purple-100 transition-all whitespace-nowrap"
                     >
-                      <span className="text-amber-400">⚡</span>
-                      <span>{ui.newQuiz}</span>
+                      <span>🎓</span>
+                      <span>{ui.teachLesson}</span>
                     </button>
 
                     <button
@@ -947,6 +980,15 @@ export default function UstozAI({
                     >
                       <span className="text-indigo-400">📊</span>
                       <span>{ui.myProgress}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => pushNewMiniQuiz(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/35 text-xs font-medium text-slate-300 hover:text-amber-200 transition-all whitespace-nowrap"
+                    >
+                      <span className="text-amber-400">⚡</span>
+                      <span>{ui.optionalQuiz}</span>
                     </button>
 
                     {currentPage === 'quiz' && currentQuestion && (
@@ -1087,7 +1129,9 @@ export default function UstozAI({
 
                   /* 2. AI Teacher Dark Glass Bubble (Left-aligned with Glowing Brain Avatar) */
                   if (msg.type === 'ai') {
-                    const contentText = msg.isFeedback
+                    const contentText = msg.isWelcomeTeacher
+                      ? ui.welcomeTeacher
+                      : msg.isFeedback
                       ? msg.answeredCorrectly
                         ? t.ustozAi.correctBubble
                         : t.ustozAi.wrongBubble(
@@ -1131,16 +1175,132 @@ export default function UstozAI({
                             </button>
                           </div>
 
-                          {msg.showNextQuizBtn && (
-                            <button
-                              type="button"
-                              onClick={() => pushNewMiniQuiz(false)}
-                              className="mt-2.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#8B5CF6] hover:to-[#7C3AED] text-white text-xs font-bold shadow-[0_0_18px_rgba(124,58,237,0.45)] transition-all"
-                            >
-                              <span>▷</span>
-                              <span>{ui.nextQuizBtn}</span>
-                            </button>
+                          {/* Gentle Teacher Follow-Up Buttons (Teach Another Topic + Optional 1-Question Practice) */}
+                          {!msg.isWelcomeTeacher && !msg.isFeedback && (
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => pushLessonPicker()}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/35 text-purple-200 text-xs font-bold transition-all"
+                              >
+                                {ui.teachAnother}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => pushNewMiniQuiz(false)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/35 text-slate-300 hover:text-amber-200 text-xs font-semibold transition-all"
+                              >
+                                {ui.practiceOne}
+                              </button>
+                            </div>
                           )}
+
+                          {msg.showNextQuizBtn && (
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => pushLessonPicker()}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white text-xs font-bold shadow-[0_0_16px_rgba(124,58,237,0.4)] transition-all"
+                              >
+                                {ui.teachAnother}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => pushNewMiniQuiz(false)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold transition-all"
+                              >
+                                <span>▷</span>
+                                <span>{ui.nextQuizBtn}</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  /* 2b. Interactive Teacher Lesson Topic Picker Card (Teach First, No Forced Quiz!) */
+                  if (msg.type === 'lesson_picker') {
+                    const topicButtons = [
+                      {
+                        key: 'html',
+                        icon: '📘',
+                        label: 'HTML',
+                        sub: language === 'ru' ? 'Теги и структура' : language === 'en' ? 'Tags & structure' : 'Teglar va tuzilma',
+                        prompt: language === 'ru' ? 'Объясни мне HTML с нуля как учитель' : language === 'en' ? 'Teach me HTML from scratch' : 'HTML nima? Menga noldan tushuntirib ber'
+                      },
+                      {
+                        key: 'css',
+                        icon: '🎨',
+                        label: 'CSS',
+                        sub: language === 'ru' ? 'Box Model, Flexbox' : language === 'en' ? 'Box Model & Flexbox' : 'Dizayn va Flexbox',
+                        prompt: language === 'ru' ? 'Объясни CSS Flexbox и Box Model' : language === 'en' ? 'Teach me CSS Box Model and Flexbox' : 'CSS Flexbox va Box Modelni tushuntirib ber'
+                      },
+                      {
+                        key: 'javascript',
+                        icon: '⚡',
+                        label: 'JavaScript',
+                        sub: language === 'ru' ? 'Логика и переменные' : language === 'en' ? 'Logic & variables' : 'Mantiq va o‘zgaruvchilar',
+                        prompt: language === 'ru' ? 'Объясни основы JavaScript простыми словами' : language === 'en' ? 'Teach me JavaScript fundamentals' : 'JavaScript asoslarini oddiy tilda o‘rgat'
+                      },
+                      {
+                        key: 'react',
+                        icon: '⚛️',
+                        label: 'React JS',
+                        sub: language === 'ru' ? 'Компоненты и Hooks' : language === 'en' ? 'Components & Hooks' : 'Komponentlar va Hooklar',
+                        prompt: language === 'ru' ? 'Объясни React useState, useEffect и JSX' : language === 'en' ? 'Teach me React JSX, props and useState' : 'React JS, JSX va useState ni o‘rgat'
+                      },
+                      {
+                        key: 'tailwind',
+                        icon: '🌊',
+                        label: 'Tailwind CSS',
+                        sub: language === 'ru' ? 'Утилитарные классы' : language === 'en' ? 'Utility classes' : 'Tezkor klasslar',
+                        prompt: language === 'ru' ? 'Объясни как работает Tailwind CSS' : language === 'en' ? 'Teach me how Tailwind CSS works' : 'Tailwind CSS qanday ishlashini o‘rgat'
+                      },
+                      {
+                        key: 'informatika',
+                        icon: '💻',
+                        label: 'Informatika',
+                        sub: language === 'ru' ? 'Двоичный код, CPU' : language === 'en' ? 'Binary, CPU & RAM' : 'Ikkilik sanoq, CPU',
+                        prompt: language === 'ru' ? 'Объясни основы Информатики (биты, CPU, RAM)' : language === 'en' ? 'Teach me Computer Science basics (binary, CPU, RAM)' : 'Informatika asoslarini (bit, bayt, CPU, RAM) o‘rgat'
+                      }
+                    ];
+
+                    return (
+                      <div key={msg.id} className="flex justify-start items-start gap-3">
+                        <div className="w-10 h-10 rounded-full bg-purple-600/25 border border-purple-400/45 shadow-[0_0_20px_rgba(147,51,234,0.5)] flex items-center justify-center text-lg shrink-0 mt-1">
+                          🎓
+                        </div>
+
+                        <div className="flex-1 max-w-2xl rounded-2xl bg-[#101122]/95 border border-purple-500/30 p-4 sm:p-5 shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
+                          <h3 className="text-sm font-extrabold text-white">
+                            {ui.pickTopicTitle}
+                          </h3>
+                          <p className="text-[11.5px] text-slate-400 mt-0.5 mb-3.5">
+                            {ui.pickTopicSub}
+                          </p>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            {topicButtons.map((tb) => (
+                              <button
+                                key={tb.key}
+                                type="button"
+                                disabled={isTyping}
+                                onClick={() => sendPrompt(tb.prompt)}
+                                className="text-left p-3 rounded-xl bg-[#16182D] hover:bg-purple-500/20 border border-purple-500/20 hover:border-purple-400/60 transition-all group"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <span className="text-base">{tb.icon}</span>
+                                  <span className="text-xs sm:text-[13px] font-extrabold text-white group-hover:text-purple-200">
+                                    {tb.label}
+                                  </span>
+                                </div>
+                                <p className="text-[10.5px] text-slate-400 mt-1 truncate">
+                                  {tb.sub}
+                                </p>
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     );
